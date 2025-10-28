@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+
+ARG ALPINE_VERSION=3.22.2 \
+    SH_HELPERS_VERSION=1.0.0
+
+FROM alpine:${ALPINE_VERSION}
+
+ARG ALPINE_VERSION \
+    SH_HELPERS_VERSION
+
+# Copy your script
+COPY --chmod=555 greeter /usr/local/bin/
+
+# Download and verify sh-helpers at build time
+RUN set -eux; \
+    wget -qO /usr/local/bin/sh-helpers "https://github.com/forbish/sh-helpers/releases/download/v${SH_HELPERS_VERSION}/sh-helpers"; \
+    wget -qO /tmp/sh-helpers.sha256 "https://github.com/forbish/sh-helpers/releases/download/v${SH_HELPERS_VERSION}/sh-helpers.sha256"; \
+    # Verify checksum
+    cd /usr/local/bin && sha256sum -c /tmp/sh-helpers.sha256; \
+    rm /tmp/sh-helpers.sha256; \
+    chmod +x /usr/local/bin/sh-helpers; \
+    # Adjust script's sourcing from repo structure to PATH
+    sed -i 's|"\$(dirname "\$0")/../sh-helpers"|sh-helpers|g' greeter; \
+    # Verify script syntax
+    sh -n sh-helpers greeter; \
+    # Create non-root user
+    addgroup -g 1000 appuser; \
+    adduser -D -u 1000 -G appuser appuser
+
+LABEL org.opencontainers.image.title="greeter" \
+    org.opencontainers.image.description="Example CLI tool using sh-helpers" \
+    org.opencontainers.image.version="${SH_HELPERS_VERSION}" \
+    org.opencontainers.image.base.name="docker.io/library/alpine:${ALPINE_VERSION}"
+
+USER appuser
+WORKDIR /home/appuser
+
+ENTRYPOINT ["greeter"]
+CMD ["--help"]
+

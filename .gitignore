@@ -1,0 +1,29 @@
+# Editor artifacts
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS artifacts
+@eaDir/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test artifacts
+test-*.sh
+*.test.sh
+test/tmp/
+test/output/
+
+# Build artifacts
+dist/
+build/
+*.tar.gz
+*.zip
+
+# Logs
+*.log

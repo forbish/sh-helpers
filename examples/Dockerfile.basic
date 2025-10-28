@@ -1,0 +1,16 @@
+# Basic example - for local testing and getting started quickly
+# For production deployments, see Dockerfile.production
+FROM alpine:latest
+
+# Copy your script
+COPY greeter /usr/local/bin/greeter
+
+# Download sh-helpers at build time
+RUN wget -qO /usr/local/bin/sh-helpers https://raw.githubusercontent.com/forbish/sh-helpers/main/sh-helpers && \
+    # Make both scripts executable
+    chmod +x sh-helpers greeter && \
+    # Adjust script's sourcing from repo structure to PATH
+    sed -i 's|"\$(dirname "\$0")/../sh-helpers"|sh-helpers|g' greeter
+
+ENTRYPOINT ["greeter"]
+

@@ -1,0 +1,62 @@
+name: Feature Request
+description: Suggest a new function or enhancement for sh-helpers
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature! Please describe what you'd like to see added to sh-helpers.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What problem would this feature solve? What's the use case?
+      placeholder: "I frequently need to validate email addresses in my scripts but there's no helper for that..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How would you like this to work? What would the API look like?
+      placeholder: |
+        #!/bin/sh
+        is_email "user@example.com" && echo "Valid email"
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Have you considered any alternative solutions or workarounds?
+      placeholder: "I could use regex with grep, but a helper function would be cleaner"
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation Ideas
+      description: (Optional) Do you have ideas on how this could be implemented?
+      placeholder: "Could use a regex pattern check like is_pattern..."
+      render: bash
+
+  - type: checkboxes
+    id: backwards-compat
+    attributes:
+      label: Backwards Compatibility
+      description: Would this change break existing code?
+      options:
+        - label: This is a new function (no breaking changes)
+        - label: This modifies existing behavior (breaking change)
+        - label: I'm not sure
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to submit a PR for this feature

@@ -1,0 +1,2 @@
+# Enforce LF line endings for all text files (aligned with .editorconfig)
+* text=auto eol=lf

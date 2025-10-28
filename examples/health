@@ -1,0 +1,116 @@
+#!/bin/sh
+set -e
+
+# Source quick shell helpers
+# shellcheck source=sh-helpers
+. "$(dirname "$0")/../sh-helpers"
+
+# Metadata
+tool_name="examples/health"
+tool_version="1.0.0"
+var_from_heredoc help_doc << 'EOF'
+╔══════════════════════════════════════════════════════════════════════════╗
+║███████╗██╗  ██╗ █████╗ ███╗   ███╗██████╗ ██╗     ███████╗███████╗    ██╗║
+║██╔════╝╚██╗██╔╝██╔══██╗████╗ ████║██╔══██╗██║     ██╔════╝██╔════╝   ██╔╝║
+║█████╗   ╚███╔╝ ███████║██╔████╔██║██████╔╝██║     █████╗  ███████╗  ██╔╝ ║
+║██╔══╝   ██╔██╗ ██╔══██║██║╚██╔╝██║██╔═══╝ ██║     ██╔══╝  ╚════██║ ██╔╝  ║
+║███████╗██╔╝ ██╗██║  ██║██║ ╚═╝ ██║██║     ███████╗███████╗███████║██╔╝   ║
+║╚══════╝╚═╝ ██╗╝╚██╗███████╗ █████╗╚██╗  ████████╗██╗══██╗╝╚══════╝╚═╝    ║
+║            ██║  ██║██╔════╝██╔══██╗██║  ╚══██╔══╝██║  ██║                ║
+║            ███████║█████╗  ███████║██║     ██║   ███████║                ║
+║            ██╔══██║██╔══╝  ██╔══██║██║     ██║   ██╔══██║                ║
+║            ██║  ██║███████╗██║  ██║███████╗██║   ██║  ██║                ║
+║            ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚═╝   ╚═╝  ╚═╝                ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+Health check URL endpoints with retry logic
+
+Supports:
+	- HTTP/HTTPS endpoint validation
+	- Configurable timeout and retries
+	- Optional port availability checking
+	- Environment variable configuration
+
+Schema:
+	health [OPTIONS] URL
+
+Options:
+	--timeout / -t, or HEALTH_TIMEOUT
+		Request timeout in seconds, 1-60 (default: 5)
+	--retries / -r, or HEALTH_RETRIES
+		Number of retry attempts, 1-10 (default: 3)
+	--wait-port / -w, or HEALTH_WAIT_PORT
+		Wait for port to be available before checking (optional)
+	--verbose / -V
+		Show detailed output
+	--help / -h
+		Show this help message
+
+Examples:
+	health http://localhost:8080/health
+	HEALTH_TIMEOUT=10 HEALTH_RETRIES=5 health https://example.com
+	health  --timeout 10 --retries 5 --wait-port 8080 http://localhost:8080/ready
+EOF
+
+# Declare variables
+url="" timeout="" retries="" wait_port=""
+
+# Define arguments
+arg_int -v timeout -f "--timeout" -f "-t" -e HEALTH_TIMEOUT -g 1 -l 60 -d 5
+arg_int -v retries -f "--retries" -f "-r" -e HEALTH_RETRIES -g 1 -l 10 -d 3
+arg_int -v wait_port -f "--wait-port" -f "-w" -e HEALTH_WAIT_PORT
+
+parse_args "$@"
+shift "$PARSE_ARGS_CONSUMED"
+
+# Get URL from positional argument
+url="${1:-}"
+if is_empty "$url"; then
+    fatal_arg "URL is required as argument"
+fi
+
+debug "Health check: $url (timeout: ${timeout}s, retries: $retries)"
+
+# Wait for port if specified
+if is_non_empty "$wait_port"; then
+    # Extract host from URL
+    host=$(printf '%s' "$url" | sed -E 's|^https?://([^:/]+).*|\1|')
+    is_empty "$host" && host="localhost"
+
+    info "Waiting for port $wait_port on $host..."
+    wait_for_port "$host" "$wait_port" 30 || fatal_error "Port $wait_port never became available"
+    info "Port $wait_port is ready"
+fi
+
+# Determine which HTTP client to use
+http_client=""
+if command_exists curl; then
+    http_client="curl"
+    info "Using curl for health check"
+elif command_exists wget; then
+    http_client="wget"
+    info "Using wget for health check"
+else
+    fatal_command_not_found "curl or wget"
+fi
+
+# Function to perform health check
+# shellcheck disable=SC2329 # Function is called by retry helper (passed as argument)
+check_health() {
+    case "$http_client" in
+        curl)
+            curl -fsSL --max-time "$timeout" "$url" > /dev/null 2>&1
+            ;;
+        wget)
+            wget -qO- --timeout="$timeout" --tries=1 "$url" > /dev/null 2>&1
+            ;;
+    esac
+}
+
+# Perform check with retries
+debug "Attempting health check with $retries retries..."
+if retry "$retries" check_health; then
+    exit_healthy "Service is healthy: $url"
+else
+    exit_unhealthy "Service failed health check: $url"
+fi

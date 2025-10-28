@@ -1,0 +1,146 @@
+#!/bin/sh
+set -e
+
+# Source sh-helpers
+# shellcheck source=sh-helpers
+. "$(dirname "$0")/../sh-helpers"
+
+# Metadata
+tool_name="tests/compatible"
+tool_version="1.0.0"
+var_from_heredoc help_doc << 'EOF'
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                ████████╗███████╗███████╗████████╗███████╗    ██╗               ║
+║                ╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██╔════╝   ██╔╝               ║
+║                   ██║   █████╗  ███████╗   ██║   ███████╗  ██╔╝                ║
+║                   ██║   ██╔══╝  ╚════██║   ██║   ╚════██║ ██╔╝                 ║
+║                   ██║   ███████╗███████║   ██║   ███████║██╔╝                  ║
+║ ██████╗ ██████╗ ███╗╝  ███╗██████╗══█████╗ ████████╗██╗██████╗ ██╗     ███████╗║
+║██╔════╝██╔═══██╗████╗ ████║██╔══██╗██╔══██╗╚══██╔══╝██║██╔══██╗██║     ██╔════╝║
+║██║     ██║   ██║██╔████╔██║██████╔╝███████║   ██║   ██║██████╔╝██║     █████╗  ║
+║██║     ██║   ██║██║╚██╔╝██║██╔═══╝ ██╔══██║   ██║   ██║██╔══██╗██║     ██╔══╝  ║
+║╚██████╗╚██████╔╝██║ ╚═╝ ██║██║     ██║  ██║   ██║   ██║██████╔╝███████╗███████╗║
+║ ╚═════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚═╝  ╚═╝   ╚═╝   ╚═╝╚═════╝ ╚══════╝╚══════╝║
+╚════════════════════════════════════════════════════════════════════════════════╝
+Cross-shell compatibility testing for sh-helpers
+
+Supports:
+	- Testing across multiple shell implementations
+	- Docker-based isolated test environments
+	- POSIX compliance verification
+	- Detailed test result reporting
+
+Schema:
+	compatible [OPTIONS]
+
+Options:
+	--verbose / -V
+		Show detailed test output
+	--help / -h
+		Show this help message
+	--version / -v
+		Show version information
+
+Shells Tested:
+	- Alpine (ash)
+	- Debian (dash, bash)
+
+Requires:
+	- Docker
+
+Examples:
+	compatible
+	compatible --verbose
+EOF
+
+# Parse arguments (just using built-in help/verbose)
+parse_args "$@"
+
+# Test matrix configuration
+# Format: "image:tag shell_path shell_name"
+shell_matrix="
+alpine:latest /bin/ash ash
+debian:stable-slim /bin/dash dash
+debian:stable-slim /bin/bash bash
+"
+
+# Get script directory
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+repo_root="$(cd "$script_dir/.." && pwd)"
+
+# Check Docker availability
+if ! command_exists docker; then
+    fatal_error "Docker is required but not found in PATH"
+fi
+
+info "╔════════════════════════════════════════════════════════╗"
+info "║  sh-helpers Cross-Shell Compatibility Matrix           ║"
+info "╚════════════════════════════════════════════════════════╝"
+echo ""
+
+# Counters (using temp file to work around subshell issues)
+tmpdir="${TMPDIR:-/tmp}"
+stats_file="$tmpdir/sh-helpers-compat-$$.tmp"
+echo "0 0 0 0" > "$stats_file"
+
+# Process each shell configuration
+echo "$shell_matrix" | while IFS=' ' read -r image shell_path shell_name; do
+    # Skip empty lines
+    is_empty "$image" && continue
+
+    read -r total passed failed skipped < "$stats_file"
+    total=$((total + 1))
+
+    printf "%-20s %-15s ... " "$image" "$shell_name"
+
+    # Check if Docker image is available, pull if needed
+    if ! docker image inspect "$image" > /dev/null 2>&1; then
+        printf "pulling image ... "
+        if ! docker pull "$image" > /dev/null 2>&1; then
+            printf "SKIP (pull failed)\n"
+            skipped=$((skipped + 1))
+            echo "$total $passed $failed $skipped" > "$stats_file"
+            continue
+        fi
+    fi
+
+    # Run validation suite in container
+    test_output=""
+    if test_output=$(docker run --rm \
+        -v "$repo_root:/sh-helpers:ro" \
+        -w /sh-helpers/tests \
+        "$image" \
+        "$shell_path" ./functions 2>&1); then
+        printf "PASS ✓\n"
+        passed=$((passed + 1))
+        is_true "$verbose" && echo "$test_output" | sed 's/^/  /'
+    else
+        printf "FAIL ✗\n"
+        failed=$((failed + 1))
+        echo "$test_output" | sed 's/^/  /'
+    fi
+
+    echo "$total $passed $failed $skipped" > "$stats_file"
+done
+
+# Read final stats
+read -r total passed failed skipped < "$stats_file"
+rm -f "$stats_file"
+
+echo ""
+info "════════════════════════════════════════════════════════"
+info "Summary:"
+info "  Total shells tested: $total"
+info "  Passed: $passed"
+gt "$failed" 0 && error "  Failed: $failed"
+gt "$skipped" 0 && warn "  Skipped: $skipped"
+info "════════════════════════════════════════════════════════"
+echo ""
+
+if eq "$failed" 0 && eq "$skipped" 0; then
+    exit_success "All shell compatibility tests passed! ✓"
+elif eq "$failed" 0; then
+    exit_fail "Tests passed but some shells were skipped"
+else
+    exit_fail "Shell compatibility tests failed"
+fi

@@ -1,0 +1,68 @@
+#!/bin/sh
+set -e
+
+# Source sh-helpers
+# shellcheck source=sh-helpers
+. /path/to/sh-helpers
+
+# Metadata
+tool_name="examples/template"
+tool_version="1.0.0"
+var_from_heredoc help_doc << 'EOF'
+╔══════════════════════════════════════════════════════════════════════════╗
+║███████╗██╗  ██╗ █████╗ ███╗   ███╗██████╗ ██╗     ███████╗███████╗    ██╗║
+║██╔════╝╚██╗██╔╝██╔══██╗████╗ ████║██╔══██╗██║     ██╔════╝██╔════╝   ██╔╝║
+║█████╗   ╚███╔╝ ███████║██╔████╔██║██████╔╝██║     █████╗  ███████╗  ██╔╝ ║
+║██╔══╝   ██╔██╗ ██╔══██║██║╚██╔╝██║██╔═══╝ ██║     ██╔══╝  ╚════██║ ██╔╝  ║
+║███████╗██╔╝ ██╗██║  ██║██║ ╚═╝ ██║██║     ███████╗███████╗███████║██╔╝   ║
+║╚████████╗███████╗███╗╝╚═███╗██████╗╚██╗   ╚══█████╗═████████╗███████╗    ║
+║ ╚══██╔══╝██╔════╝████╗ ████║██╔══██╗██║     ██╔══██╗╚══██╔══╝██╔════╝    ║
+║    ██║   █████╗  ██╔████╔██║██████╔╝██║     ███████║   ██║   █████╗      ║
+║    ██║   ██╔══╝  ██║╚██╔╝██║██╔═══╝ ██║     ██╔══██║   ██║   ██╔══╝      ║
+║    ██║   ███████╗██║ ╚═╝ ██║██║     ███████╗██║  ██║   ██║   ███████╗    ║
+║    ╚═╝   ╚══════╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝   ╚═╝   ╚══════╝    ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+Template for creating new sh-helpers scripts
+
+Supports:
+	- Standardized help documentation
+	- Environment variable configuration
+	- Argument parsing with validation
+	- Debug and verbose output modes
+
+Schema:
+	your-tool [OPTIONS]
+
+Options:
+	--option / -o, or TEMPLATE_OPTION
+		Description of your option (note defaults, ranges, etc.)
+	--verbose / -V
+		Show detailed output
+	--debug / -D
+		Show debug information
+	--help / -h
+		Show this help message
+	--version / -v
+		Show version information
+
+Examples:
+	your-tool --option value
+	TEMPLATE_OPTION=value your-tool
+EOF
+
+# Predeclare variables to avoid shellcheck warnings
+option_var=""
+
+# Define arguments
+arg_value -v option_var -f "--option-flag" -f "-f" -e TEMPLATE_OPTION -r
+
+# Parse arguments
+parse_args "$@"
+shift "$PARSE_ARGS_CONSUMED"
+
+# Your logic here
+info "Processing with option: $option_var"
+
+# Exit with status
+exit_success "Completed successfully"

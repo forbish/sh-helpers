@@ -1,0 +1,90 @@
+#!/bin/sh
+set -e
+
+# Source sh-helpers (adjust path as needed)
+# shellcheck source=sh-helpers
+. "$(dirname "$0")/../sh-helpers"
+
+# Metadata
+tool_name="examples/greeter"
+tool_version="1.0.0"
+var_from_heredoc help_doc << 'EOF'
+╔══════════════════════════════════════════════════════════════════════════╗
+║███████╗██╗  ██╗ █████╗ ███╗   ███╗██████╗ ██╗     ███████╗███████╗    ██╗║
+║██╔════╝╚██╗██╔╝██╔══██╗████╗ ████║██╔══██╗██║     ██╔════╝██╔════╝   ██╔╝║
+║█████╗   ╚███╔╝ ███████║██╔████╔██║██████╔╝██║     █████╗  ███████╗  ██╔╝ ║
+║██╔══╝   ██╔██╗ ██╔══██║██║╚██╔╝██║██╔═══╝ ██║     ██╔══╝  ╚════██║ ██╔╝  ║
+║███████╗██╔╝ ██╗██║  ██║██║ ╚═╝ ██║██║     ███████╗███████╗███████║██╔╝   ║
+║╚══════╝╚██████╗╚██████╗╚███████╗███████╗████████╗███████╗██████╗═╝╚═╝    ║
+║        ██╔════╝ ██╔══██╗██╔════╝██╔════╝╚══██╔══╝██╔════╝██╔══██╗        ║
+║        ██║  ███╗██████╔╝█████╗  █████╗     ██║   █████╗  ██████╔╝        ║
+║        ██║   ██║██╔══██╗██╔══╝  ██╔══╝     ██║   ██╔══╝  ██╔══██╗        ║
+║        ╚██████╔╝██║  ██║███████╗███████╗   ██║   ███████╗██║  ██║        ║
+║         ╚═════╝ ╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝   ╚══════╝╚═╝  ╚═╝        ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+Greet people with customizable messages
+
+Supports:
+	- Custom greeting messages
+	- Repeat greetings multiple times
+	- Uppercase transformation
+	- Environment variable configuration
+
+Schema:
+	greeter [OPTIONS] NAME
+
+Options:
+	--message / -m, or GREETER_MESSAGE
+		Greeting message (default: Hello)
+	--times / -t, or GREETER_TIMES
+		Repeat greeting N times, 1-100 (default: 1)
+	--uppercase / -u, or GREETER_UPPERCASE
+		Convert greeting to uppercase (default: false)
+	--verbose / -V
+		Show detailed output
+	--debug / -D
+		Show debug information
+	--help / -h
+		Show this help message
+	--version / -v
+		Show version information
+
+Examples:
+	greeter World
+	greeter --message "Hi" --times 3 Alice
+	GREETER_MESSAGE="Howdy" GREETER_TIMES=5 GREETER_UPPERCASE=true greeter Bob
+EOF
+
+# Pre-declare variables to avoid shellcheck warnings
+greeting="" times="" uppercase=""
+
+# Define arguments
+arg_value -v greeting -f "--message" -f "-m" -e GREETER_MESSAGE -d "Hello"
+arg_int -v times -f "--times" -f "-t" -e GREETER_TIMES -g 1 -l 100 -d 1
+arg_bool -v uppercase -f "--uppercase" -f "-u" -e GREETER_UPPERCASE
+
+# Parse arguments
+parse_args "$@"
+shift "$PARSE_ARGS_CONSUMED"
+
+# Get the name (leftover positional argument)
+name="${1:-World}"
+
+info "Greeting configuration: greeting=$greeting, times=$times, uppercase=$uppercase"
+
+# Generate and display greeting
+count=1
+while le "$count" "$times"; do
+    msg="$greeting, $name!"
+
+    if is_true "$uppercase"; then
+        msg=$(toupper "$msg")
+    fi
+
+    printf '%s\n' "$msg"
+    count=$((count + 1))
+done
+
+debug "Greeted $name $times time(s)"
+exit_success "You have been greeted successfully"

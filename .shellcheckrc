@@ -1,0 +1,5 @@
+# ShellCheck configuration for sh-helpers
+
+shell=sh # Enforce POSIX compliance
+external-sources=true # Follow source statements to check sourced files
+disable=SC2034  # Unused variables (tool_name/tool_version are used via helpers)

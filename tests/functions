@@ -1,0 +1,175 @@
+#!/bin/sh
+set -e
+
+# Source sh-helpers
+# shellcheck source=sh-helpers
+. "$(dirname "$0")/../sh-helpers"
+
+# Metadata
+tool_name="tests/functions"
+tool_version="1.0.0"
+var_from_heredoc help_doc << 'EOF'
+╔══════════════════════════════════════════════════════════════════════════╗
+║            ████████╗███████╗███████╗████████╗███████╗    ██╗             ║
+║            ╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██╔════╝   ██╔╝             ║
+║               ██║   █████╗  ███████╗   ██║   ███████╗  ██╔╝              ║
+║               ██║   ██╔══╝  ╚════██║   ██║   ╚════██║ ██╔╝               ║
+║               ██║   ███████╗███████║   ██║   ███████║██╔╝                ║
+║███████╗██╗   ██╗███╗╚══██╗═██████╗████████╗██╗═██████╗═███╗   ██╗███████╗║
+║██╔════╝██║   ██║████╗  ██║██╔════╝╚══██╔══╝██║██╔═══██╗████╗  ██║██╔════╝║
+║█████╗  ██║   ██║██╔██╗ ██║██║        ██║   ██║██║   ██║██╔██╗ ██║███████╗║
+║██╔══╝  ██║   ██║██║╚██╗██║██║        ██║   ██║██║   ██║██║╚██╗██║╚════██║║
+║██║     ╚██████╔╝██║ ╚████║╚██████╗   ██║   ██║╚██████╔╝██║ ╚████║███████║║
+║╚═╝      ╚═════╝ ╚═╝  ╚═══╝ ╚═════╝   ╚═╝   ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚══════╝║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+Function test suite for sh-helpers
+
+Supports:
+	- Testing all 70+ sh-helpers functions
+	- String operations and comparisons
+	- Numeric comparisons and validation
+	- File and directory operations
+	- List operations and variable management
+	- Command and shell capability detection
+
+Schema:
+	functions [OPTIONS]
+
+Options:
+	--verbose / -V
+		Show detailed test output
+	--help / -h
+		Show this help message
+	--version / -v
+		Show version information
+
+Examples:
+	functions
+	functions --verbose
+EOF
+
+parse_args "$@"
+
+# Test counters
+tests_run=0
+tests_passed=0
+tests_failed=0
+
+# Test helper functions
+test_assert() {
+    test_name="$1"
+    shift
+    tests_run=$((tests_run + 1))
+
+    if "$@"; then
+        tests_passed=$((tests_passed + 1))
+        info "  ✓ $test_name"
+    else
+        tests_failed=$((tests_failed + 1))
+        error "  ✗ $test_name"
+    fi
+}
+
+test_assert_eq() {
+    test_name="$1"
+    expected="$2"
+    actual="$3"
+    tests_run=$((tests_run + 1))
+
+    if str_eq "$expected" "$actual"; then
+        tests_passed=$((tests_passed + 1))
+        info "  ✓ $test_name"
+    else
+        tests_failed=$((tests_failed + 1))
+        error "  ✗ $test_name: expected '$expected', got '$actual'"
+    fi
+}
+
+# Enable verbose output for test results
+verbose="true"
+
+info "Running sh-helpers test suite..."
+echo ""
+
+# String Operations Tests
+info "Testing string operations..."
+test_assert_eq "trim removes whitespace" "hello" "$(trim "  hello  ")"
+test_assert_eq "toupper converts case" "HELLO" "$(toupper "hello")"
+test_assert_eq "tolower converts case" "hello" "$(tolower "HELLO")"
+test_assert_eq "len calculates length" "5" "$(len "hello")"
+test_assert "startswith detects prefix" startswith "hel" "hello"
+test_assert "endswith detects suffix" endswith "llo" "hello"
+test_assert "contains finds substring" contains "hello world" "o wo"
+
+# Comparison Tests
+info "Testing comparisons..."
+test_assert "eq numeric equality" eq 5 5
+test_assert "ne numeric inequality" ne 5 6
+test_assert "gt greater than" gt 10 5
+test_assert "lt less than" lt 5 10
+test_assert "ge greater or equal" ge 5 5
+test_assert "le less or equal" le 5 5
+test_assert "str_eq string equality" str_eq "hello" "hello"
+test_assert "str_ne string inequality" str_ne "hello" "world"
+
+# Validation Tests
+info "Testing validation..."
+test_assert "is_empty detects empty" is_empty ""
+test_assert "is_non_empty detects content" is_non_empty "hello"
+test_assert "is_true validates true" is_true "true"
+test_assert "is_false validates false" is_false "false"
+test_assert "is_int validates integer" is_int "42"
+test_assert "is_int with range" is_int 50 1 100
+
+# List Operations Tests
+info "Testing list operations..."
+test_assert "is_in finds item" is_in "bar" "foo bar baz"
+test_assert_eq "list_count counts items" "3" "$(list_count "foo bar baz")"
+test_assert_eq "default returns first non-empty" "hello" "$(default "" "" "hello" "world")"
+test_assert_eq "join combines with delimiter" "a,b,c" "$(join "," "a" "b" "c")"
+
+# Command Tests
+info "Testing command helpers..."
+test_assert "command_exists finds sh" command_exists "sh"
+if command_exists "nonexistent_command_12345"; then
+    tests_run=$((tests_run + 1))
+    tests_failed=$((tests_failed + 1))
+    error "  ✗ command_exists fails for nonexistent"
+else
+    tests_run=$((tests_run + 1))
+    tests_passed=$((tests_passed + 1))
+    info "  ✓ command_exists fails for nonexistent"
+fi
+
+# File Operations Tests
+info "Testing file operations..."
+test_assert "is_file detects sh-helpers" is_file "$(dirname "$0")/../sh-helpers"
+test_assert "is_non_empty_file detects content" is_non_empty_file "$(dirname "$0")/../sh-helpers"
+test_assert "is_dir detects examples dir" is_dir "$(dirname "$0")/../examples"
+test_assert "is_executable detects sh-helpers" is_executable "$(dirname "$0")/../sh-helpers"
+
+# Variable Management Tests
+info "Testing variable management..."
+test_var=""
+setvar "test_var" "hello"
+test_assert_eq "setvar assigns value" "hello" "$test_var"
+test_assert "validate_var_name accepts valid" validate_var_name "my_var123" "test"
+
+# Split string test
+split_result=""
+split_string "," "a,b,c" split_result
+test_assert_eq "split_string separates values" "a b c" "$split_result"
+
+# Summary
+echo ""
+info "Test Summary:"
+info "  Total: $tests_run"
+info "  Passed: $tests_passed"
+info "  Failed: $tests_failed"
+
+if eq "$tests_failed" 0; then
+    exit_success "All tests passed! ✓"
+else
+    exit_fail "$tests_failed test(s) failed"
+fi

@@ -1,0 +1,15 @@
+{
+  "files.associations": {
+    "*.md": "markdown",
+    "examples/**": "shellscript",
+    "sh-helpers": "shellscript",
+    "tests/**": "shellscript"
+  },
+  "shellcheck.customArgs": [
+    "-x", // Follow source statements
+    "-e",
+    "SC2034" // Ignore "unused variables" (tool_name/tool_version metadata only)
+  ],
+  "shellcheck.useWorkspaceRootAsCwd": true,
+  "shellformat.flag": "-i 4 -ci -sr", // 4-space indent, indent case, space redirects, operators at line end
+}
