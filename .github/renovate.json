@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "automerge": false,
+  "ignorePresets": [
+    ":ignoreModulesAndTests"
+  ],
+  "includePaths": [
+    ".github/workflows/**",
+    "examples/Dockerfile*"
+  ]
+}
