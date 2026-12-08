@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+temporary=$(mktemp -d)
+trap 'rm -r -- "$temporary"' EXIT
+cd "$temporary"
+cp "$root/sh-helpers" "$root/README.md" "$root/CHANGELOG.md" .
+
+current=$(bash sh-helpers --version | awk '{print $NF}')
+bash "$root/tools/prepare-release" "${current#v}"
+sha256sum --check sh-helpers.sha256
+grep -F '## Changes' release-notes.md
+if bash "$root/tools/prepare-release" 9.9.9; then
+  echo 'A release with stale README downloads must fail' >&2
+  exit 1
+fi

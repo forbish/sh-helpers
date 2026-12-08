@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+version=${1:?Pass the version without a v prefix}
+if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Invalid release version: $version" >&2
+  exit 1
+fi
+
+base="https://github.com/forbish/sh-helpers/releases/download/v$version"
+if ! grep -Fq "$base/sh-helpers\"" README.md || ! grep -Fq "$base/sh-helpers.sha256\"" README.md; then
+  echo "Update both README download links in the v$version pull request." >&2
+  exit 1
+fi
+
+changes=$(awk -v version="$version" '
+  /^## \[/ { show = index($0, "## [" version "]") == 1; next }
+  show { print }
+' CHANGELOG.md)
+if [[ -z ${changes//[[:space:]]/} ]]; then
+  echo "No changelog entry for $version." >&2
+  exit 1
+fi
+
+sha256sum sh-helpers > sh-helpers.sha256
+printf '## Usage\n\nDownload [sh-helpers](%s/sh-helpers) and [its checksum](%s/sh-helpers.sha256). Verify with `sha256sum -c sh-helpers.sha256` before sourcing the script.\n\n## Changes\n\n%s\n' \
+  "$base" "$base" "$changes" > release-notes.md
