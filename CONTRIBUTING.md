@@ -31,6 +31,12 @@ Breaking changes require major version bump and migration guide.
 
 ## Contributing
 
+### Releases
+
+In the version pull request, update the script version, the changelog entry,
+and both versioned README download URLs. The release workflow publishes the
+tested commit after it reaches `main`.
+
 ### Bug Reports
 
 Include:
