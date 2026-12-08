@@ -33,7 +33,7 @@ jobs:
       - name: Publish the tested version
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          git merge-base --is-ancestor "$RELEASE_SHA" refs/remotes/origin/main
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           current=$(bash sh-helpers --version | awk '{print $NF}')
           previous_dir=$(mktemp -d)
