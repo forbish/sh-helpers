@@ -20,6 +20,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: release-tag
     permissions:
       contents: write
     env:
@@ -30,7 +31,9 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
-      - name: Publish the tested version
+          persist-credentials: false
+      - name: Prepare the tested version
+        id: version
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$RELEASE_SHA" refs/remotes/origin/main
@@ -43,17 +46,48 @@ jobs:
             exit 0
           fi
           version=${current#v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version"
           bash tools/prepare-release "$version"
 
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             test "$(git rev-parse "$tag^{commit}")" = "$RELEASE_SHA"
           else
-            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-              tag -a "$tag" -m "Release $tag"
-            git push origin "refs/tags/$tag"
+            echo "create=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      - name: Authorize release tag creation
+        if: steps.version.outputs.create == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_TAG_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_TAG_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Create the annotated release tag
+        if: steps.version.outputs.create == 'true'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f "tag=$RELEASE_TAG" -f "message=Release $RELEASE_TAG" \
+            -f "object=$RELEASE_SHA" -f type=commit \
+            -F 'tagger[name]=GitHub Actions' \
+            -F 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com' \
+            -F "tagger[date]=$(date -u +%FT%TZ)" --jq .sha)
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$tag_sha" --silent
+
+      - name: Publish the tested version
+        if: steps.version.outputs.tag != ''
+        env:
+          tag: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
           draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
             jq -sr --arg tag "$tag" '[.[][] | select(.tag_name == $tag) | .draft][0]')
           if [[ "$draft" == false ]]; then
