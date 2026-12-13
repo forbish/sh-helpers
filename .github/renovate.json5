@@ -11,5 +11,9 @@
   "includePaths": [
     ".github/workflows/**",
     "examples/Dockerfile*"
+  ],
+  "enabled": true,
+  "addLabels": [
+    "dependencies"
   ]
 }
