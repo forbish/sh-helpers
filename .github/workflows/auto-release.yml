@@ -94,7 +94,8 @@ jobs:
             exit 0
           fi
           if [[ "$draft" == null ]]; then
-            gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file release-notes.md
+            intro=$(sed '/^## Changes$/,$d' release-notes.md)
+              gh release create "$tag" --draft --verify-tag --title "$tag" --generate-notes --notes "$intro"
           fi
           gh release upload "$tag" sh-helpers sh-helpers.sha256 --clobber
           gh release edit "$tag" --draft=false
