@@ -5,57 +5,97 @@ on:
     workflows: ["Tests"]
     types: [completed]
     branches: [main]
+  workflow_dispatch: # checkov:skip=CKV_GHA_7:Recovery requires an existing protected tag and the original successful test.
+    inputs:
+      release_tag:
+        description: Existing vX.Y.Z tag to recover
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.workflow_run.head_sha }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   release:
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+       github.ref_protected)
     runs-on: ubuntu-latest
     environment: release-tag
     permissions:
+      checks: read
       contents: write
     env:
-      RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+      TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      RECOVERY_TAG: ${{ inputs.release_tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Prepare the tested version
         id: version
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "$RELEASE_SHA" refs/remotes/origin/main
-          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
-          current=$(bash sh-helpers --version | awk '{print $NF}')
-          previous_dir=$(mktemp -d)
-          git show HEAD~1:sh-helpers > "$previous_dir/sh-helpers"
-          previous=$(bash "$previous_dir/sh-helpers" --version | awk '{print $NF}')
-          if [[ "$current" == "$previous" ]]; then
+          source_sha="$(git rev-parse HEAD)"
+          git merge-base --is-ancestor "$source_sha" refs/remotes/origin/main
+          if [[ -n "$RECOVERY_TAG" ]]; then
+            [[ "$RECOVERY_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+            [[ "$(git rev-parse "refs/tags/$RECOVERY_TAG^{commit}")" == "$source_sha" ]]
+            gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$source_sha/check-runs?check_name=test&filter=latest&per_page=100" |
+              jq -se --arg sha "$source_sha" '
+                [.[] | .check_runs[] | select(.name == "test" and .app.id == 15368 and .head_sha == $sha)] |
+                length == 1 and all(.[]; .status == "completed" and .conclusion == "success")' >/dev/null
+          else
+            [[ "$source_sha" == "$TESTED_SHA" ]]
+            main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+            if [[ "$main_sha" != "$source_sha" ]]; then
+              echo "Skipping superseded main commit."
+              exit 0
+            fi
+          fi
+
+          current="$(bash sh-helpers --version | awk '{print $NF}')"
+          version="${current#v}"
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          tag="v$version"
+          [[ -z "$RECOVERY_TAG" || "$RECOVERY_TAG" == "$tag" ]]
+
+          draft="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -sr --arg tag "$tag" '[.[][] | select(.tag_name == $tag) | .draft][0]')"
+          if [[ "$draft" == false ]]; then
+            if [[ -n "$RECOVERY_TAG" ]]; then
+              echo "::error::$tag is already published."
+              exit 1
+            fi
             exit 0
           fi
-          version=${current#v}
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          tag="v$version"
-          bash tools/prepare-release "$version"
 
+          bash tools/prepare-release "$version"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
-            test "$(git rev-parse "$tag^{commit}")" = "$RELEASE_SHA"
+            if [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$source_sha" ]]; then
+              echo "::error::$tag is reserved for an earlier commit. Recover the existing tag from protected main."
+              exit 1
+            fi
           else
+            [[ -z "$RECOVERY_TAG" ]]
             echo "create=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$tag"
+            echo "sha=$source_sha"
+            echo "draft=$draft"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Authorize release tag creation
         if: steps.version.outputs.create == 'true'
@@ -71,6 +111,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_SHA: ${{ steps.version.outputs.sha }}
         run: |
           set -euo pipefail
           tag_sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
@@ -79,23 +120,38 @@ jobs:
             -F 'tagger[name]=GitHub Actions' \
             -F 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com' \
             -F "tagger[date]=$(date -u +%FT%TZ)" --jq .sha)
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$main_sha" != "$RELEASE_SHA" ]]; then
+            echo "::error::main advanced before $RELEASE_TAG could be reserved."
+            exit 1
+          fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$tag_sha" --silent
 
       - name: Publish the tested version
         if: steps.version.outputs.tag != ''
         env:
-          tag: ${{ steps.version.outputs.tag }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_SHA: ${{ steps.version.outputs.sha }}
+          RELEASE_DRAFT: ${{ steps.version.outputs.draft }}
         run: |
           set -euo pipefail
-          draft=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-            jq -sr --arg tag "$tag" '[.[][] | select(.tag_name == $tag) | .draft][0]')
-          if [[ "$draft" == false ]]; then
-            exit 0
+          verify_release_source() {
+            tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)"
+            [[ "$tag_sha" == "$RELEASE_SHA" ]]
+            if [[ -z "$RECOVERY_TAG" ]]; then
+              main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+              if [[ "$main_sha" != "$RELEASE_SHA" ]]; then
+                echo "::error::main advanced after reserving $RELEASE_TAG. Recover the existing tag from protected main."
+                return 1
+              fi
+            fi
+          }
+          verify_release_source
+          if [[ "$RELEASE_DRAFT" == null ]]; then
+            intro="$(sed '/^## Changes$/,$d' release-notes.md)"
+            gh release create "$RELEASE_TAG" --draft --verify-tag --title "$RELEASE_TAG" --generate-notes --notes "$intro"
           fi
-          if [[ "$draft" == null ]]; then
-            intro=$(sed '/^## Changes$/,$d' release-notes.md)
-              gh release create "$tag" --draft --verify-tag --title "$tag" --generate-notes --notes "$intro"
-          fi
-          gh release upload "$tag" sh-helpers sh-helpers.sha256 --clobber
-          gh release edit "$tag" --draft=false
+          gh release upload "$RELEASE_TAG" sh-helpers sh-helpers.sha256 --clobber
+          verify_release_source
+          gh release edit "$RELEASE_TAG" --draft=false
