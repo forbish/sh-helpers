@@ -108,9 +108,19 @@ le() { [ "$1" -le "$2" ] 2> /dev/null; }
 str_eq() { [ "$1" = "$2" ]; }
 str_ne() { [ "$1" != "$2" ]; }
 
-# bool equals
-is_false() { [ "${1:-}" = "false" ]; }
-is_true() { [ "${1:-}" = "true" ]; }
+# Unknown and empty values satisfy neither predicate.
+is_true() {
+    case "${1:-}" in
+        1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss] | [Oo][Nn]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+is_false() {
+    case "${1:-}" in
+        0 | [Ff][Aa][Ll][Ss][Ee] | [Nn][Oo] | [Oo][Ff][Ff]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
 
 # string emptiness checks
 is_empty() { [ -z "$1" ]; }
@@ -387,7 +397,7 @@ Argument builder and parser:
     arg_enum             		Defines enum argument with constrained value set
     arg_dir              		Defines directory argument with optional existence check
     arg_file             		Defines file argument with optional existence and non-empty check
-    arg_bool             		Defines boolean argument
+    arg_bool             		Normalises true/false, yes/no, on/off or 1/0 (case insensitive)
     arg_array            		Defines array argument, joins repeated values with spaces
     parse_args           		Processes declared options
 
@@ -638,7 +648,13 @@ _validate_arg_value() {
             fi
             ;;
         bool)
-            case "$1" in true | false) ;; *) fatal_arg "$_shh_label must be true or false" ;; esac
+            if is_true "$1"; then
+                setvar "$_shh_var" true
+            elif is_false "$1"; then
+                setvar "$_shh_var" false
+            else
+                fatal_arg "$_shh_label expects true/false, yes/no, on/off or 1/0"
+            fi
             ;;
         enum)
             case "$1" in *'

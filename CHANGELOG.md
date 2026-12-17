@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Normalise boolean words case-insensitively, including yes/no, on/off and 1/0. Review previously ignored truthy settings before upgrading.
 - Support native zsh and sh emulation without changing caller options.
 - Validate the exact stored CLI and environment values, including trailing newlines.
 - Protect caller variables and help text during sourcing, parsing and helper calls.

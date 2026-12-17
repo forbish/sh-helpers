@@ -16,7 +16,7 @@ and BusyBox ash. The following cases exercised different paths.
 | Parser termination | A final value-taking flag without a value reached `shift 2`. Without errexit, ash and Bash POSIX mode exceeded the test deadline. | Check arity first and exit 2 for both scalar and repeated options. |
 | Declaration errors | `arg_int -v x -z` logged an error but registered a partial rule. Bash nounset could lose a required declaration when logging unset OPTARG. | Propagate builder failure and validate names and bounds. Remove argument dumps. |
 | Numeric validation | A 25-digit value passed an upper bound of 10. Invalid ranged predicates could exit the script. | Check decimal representation and shell comparison support. Predicates return failure. CLI validation exits 2. |
-| Choice validation | An option named `New York` allowed `York`. Arbitrary non-empty boolean values passed. | Compare whole encoded members and require literal `true` or `false`. |
+| Choice validation | An option named `New York` allowed `York`. Arbitrary non-empty boolean values passed. | Compare whole encoded members and normalise recognised boolean inputs. |
 | Value integrity | Pipe characters split defaults, percent sequences decoded twice, and dollar-containing defaults were evaluated. Indirect assignment stripped trailing newlines. | Escape delimiters, decode once, pass data literally and validate identifier syntax before indirection. |
 | String helpers | Splitting `a*b` on `*` failed to advance. Counting `*` depended on directory contents. | Match literal delimiters, reject empty ones, and disable globbing inside the list counter. |
 | Diagnostics | Debug output included declaration defaults. Verbose exports printed values. | Omit rule dumps and log only exported names. Application logging remains the caller's responsibility. |
@@ -52,8 +52,9 @@ patch treats the documented boolean, literal string and default-value
 contracts as authoritative. Code relying on the old accidental behaviour
 needs the checks above. In particular, `-d '$HOME/files'` now passes the
 literal dollar sign. The library no longer interprets that data as code.
-Use `true` or `false` instead of relying on an arbitrary string such as
-`yes` silently behaving like false. Replace a pattern such as
+Review existing settings before upgrading. Previously `is_true` matched only
+`true`. It now also recognises `1`, `yes` and `on` in any case. This can enable
+options previously ignored. False equivalents are `false`, `0`, `no` and `off`. Replace a pattern such as
 `startswith 'a*' "$name"` with `string_match 'a*' "$name"` if the star was
 intended as a wildcard. For a literal prefix keep `startswith`.
 
@@ -61,7 +62,7 @@ intended as a wildcard. For a literal prefix keep `startswith`.
 
 Run `sh tests/run-shell dash` from the repository root. Substitute `bash`,
 `bash --posix`, `busybox ash`, `zsh` or `zsh --emulate sh` for dash.
-Each run exercises 67 assertions, direct help and version output, and
+Each run exercises 70 assertions, direct help and version output, and
 separate strict-mode processes for success and expected early termination.
 The strict test runs outside the regression harness so the harness cannot
 suppress errexit. Run `bash tests/release` for the release inputs.
@@ -84,3 +85,9 @@ Two existing aliases deserve separate review. In `launch-tika`, `-h` selects
 help even though the script also declares it for host. Use `--host`. In
 `backup-borgmatic`, `-V` selects volumes. Use `--verbose` for logging.
 The patch preserves both behaviours.
+
+The parser counts a standalone `--` and leaves later words for the wrapper.
+Redis passes them to its entrypoint. Tika replaces the positional parameters
+when building the Java command. Borgmatic expects the next word to be a
+subcommand. The delimiter therefore cannot disambiguate the two wrapper
+aliases above.

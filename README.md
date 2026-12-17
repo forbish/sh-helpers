@@ -144,8 +144,8 @@ available system utilities. Port checks require an nc variant with
 | `le A B`                 | Less or equal (A <= B)                                                     |
 | `str_eq A B`             | String equality                                                            |
 | `str_ne A B`             | String inequality                                                          |
-| `is_true VAL`            | Checks if value is "true"                                                  |
-| `is_false VAL`           | Checks if value is "false"                                                 |
+| `is_true VAL`            | Accepts true, yes, on or 1                                                  |
+| `is_false VAL`           | Accepts false, no, off or 0                                                 |
 | `is_empty STR`           | Checks if string is empty                                                  |
 | `is_non_empty STR`       | Checks if string is non-empty                                              |
 | `is_pattern STR REGEX`   | Validates string against regex                                             |
@@ -221,7 +221,7 @@ Build CLI tools with declarative argument definitions:
 | `arg_value -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | String value argument                        |
 | `arg_int -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-g MIN] [-l MAX] [-r]` | Integer argument with range validation       |
 | `arg_enum -v VAR -f FLAG [-e ENV] [-d DEFAULT] -o OPT1 -o OPT2 [-r]`  | Enum argument with constrained values        |
-| `arg_bool -v VAR -f FLAG [-e ENV] [-d DEFAULT]`                       | Boolean flag, true or false only                        |
+| `arg_bool -v VAR -f FLAG [-e ENV] [-d DEFAULT]`                       | Boolean flag with canonical true or false output                        |
 | `arg_file -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`             | With -c, requires a non-empty regular file      |
 | `arg_dir -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`              | Directory path argument with existence check |
 | `arg_array -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | Repeatable, joined with spaces (boundaries lost)                  |
@@ -237,6 +237,25 @@ Build CLI tools with declarative argument definitions:
 - `-g MIN` - Greater than or equal to (arg_int only)
 - `-l MAX` - Less than or equal to (arg_int only)
 - `-o OPT` - Valid option value (arg_enum only, repeatable)
+
+Boolean words are case-insensitive. `arg_bool` accepts `true/yes/on/1` and
+`false/no/off/0` from environment variables and defaults. It stores `true` or
+`false`. Empty inputs allow fallback. Other values exit 2 and satisfy neither
+`is_true` nor `is_false`. A CLI flag sets true without consuming a value.
+
+At an option boundary, `--` stops parsing and counts towards
+`PARSE_ARGS_CONSUMED`. The first positional word also stops parsing but
+remains unconsumed. A value-taking option still consumes its next word.
+For a wrapper invoked as `wrapper --verbose -- --port 6380`, use:
+
+```sh
+parse_args "$@"
+shift "$PARSE_ARGS_CONSUMED"
+exec server "$@"
+```
+
+The server receives `--port 6380`. Forwarding depends on the wrapper passing
+the remaining arguments through before replacing its positional parameters.
 
 For initially empty scalar destinations, a non-empty CLI value wins, followed by the first non-empty environment value, then the default. A pre-existing non-empty destination skips environment and default resolution.
 

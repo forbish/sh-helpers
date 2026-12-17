@@ -222,3 +222,50 @@ check_case 'exact number' 2 newline_int
 check_case 'exact environment enum' 2 newline_env
 check_case 'preserve environment text' 0 newline_text
 check_case 'explicit glob' 0 string_match 'a*' abc
+
+boolean_inputs() {
+    enabled=''
+    arg_bool -v enabled -f --enabled -e BOOL_INPUT -d Off
+    for BOOL_INPUT in true TRUE tRuE Yes YES yes ON on On 1; do
+        enabled=''
+        is_true "$BOOL_INPUT" || return 1
+        is_false "$BOOL_INPUT" && return 1
+        parse_args
+        [ "$enabled" = true ] || return 1
+    done
+    for BOOL_INPUT in false FALSE fAlSe NO no No OFF off Off 0; do
+        enabled=''
+        is_false "$BOOL_INPUT" || return 1
+        is_true "$BOOL_INPUT" && return 1
+        parse_args
+        [ "$enabled" = false ] || return 1
+    done
+    enabled=''
+    parse_args --enabled
+    [ "$enabled" = true ]
+}
+
+boolean_fallback() {
+    enabled='' BOOL_INPUT=''
+    arg_bool -v enabled -f --enabled -e BOOL_INPUT -d YeS
+    parse_args
+    [ "$enabled" = true ] || return 1
+    for unknown in '' maybe 2 ' true'; do
+        is_true "$unknown" && return 1
+        is_false "$unknown" && return 1
+    done
+    return 0
+}
+
+forward_args() {
+    set -- --verbose -- -h -V 'two words' '' --
+    parse_args "$@"
+    [ "$PARSE_ARGS_CONSUMED" = 2 ] || return 1
+    shift "$PARSE_ARGS_CONSUMED"
+    [ "$verbose" = true ] && [ "$#" = 5 ] && [ "$1" = -h ] &&
+        [ "$2" = -V ] && [ "$3" = 'two words' ] && [ -z "$4" ] && [ "$5" = -- ]
+}
+
+check_case 'canonical booleans and flag precedence' 0 boolean_inputs
+check_case 'empty boolean fallback and unknown predicates' 0 boolean_fallback
+check_case 'stop parsing at -- and forward exact arguments' 0 forward_args
