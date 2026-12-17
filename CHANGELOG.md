@@ -5,6 +5,20 @@ All notable changes to sh-helpers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+
+- Protect caller variables and help text during sourcing, parsing and helper calls.
+- Reject missing option values, invalid declarations, overflowing integers,
+  partial enum matches and invalid boolean values. Preserve comparison helpers.
+- Treat defaults as data, avoid logging defaults and exported values, and
+  validate variable names before indirect access.
+- Correct literal delimiter and substring handling, assignment of trailing
+  newlines, retry timing, route parsing and port checks.
+
+See the [upgrade notes](docs/correctness-audit.md) before updating a pinned copy.
+
 ## [1.0.0] - 2025-10-28
 
 ### Added

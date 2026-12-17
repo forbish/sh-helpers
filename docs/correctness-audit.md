@@ -1,0 +1,72 @@
+# Compatibility audit for v1.0.1
+
+The target is a maintained, single-purpose CLI sourced into a non-interactive
+POSIX shell. The most important contract is what the caller can observe after
+a helper returns. Existing comparison names remain part of the public interface.
+
+## What failed in v1.0.0
+
+The baseline passed all 34 original assertions on dash, Bash in POSIX mode
+and BusyBox ash. The following cases exercised different paths.
+
+| Area | Reproduction or observation | Change |
+| --- | --- | --- |
+| Caller state | `arg_value -v type -f --type -r` followed by `parse_args --type yaml` left `type=bool`. Sourcing also replaced help text and scratch names such as `context`. | Keep library help in direct execution. Reserve a scratch namespace for stateful helpers and isolate output-only work. |
+| Composition | `retry 1 true` replaced a caller's `retries`. Port polling changed `host`, `port`, `timeout` and `count`. | Keep retry counts in function arguments, preserve callback side effects, and use private polling variables. |
+| Parser termination | A final value-taking flag without a value reached `shift 2`. Without errexit, ash and Bash POSIX mode exceeded the test deadline. | Check arity first and exit 2 for both scalar and repeated options. |
+| Declaration errors | `arg_int -v x -z` logged an error but registered a partial rule. Bash nounset could lose a required declaration when logging unset OPTARG. | Propagate builder failure and validate names and bounds. Remove argument dumps. |
+| Numeric validation | A 25-digit value passed an upper bound of 10. Invalid ranged predicates could exit the script. | Check decimal representation and shell comparison support. Predicates return failure. CLI validation exits 2. |
+| Choice validation | An option named `New York` allowed `York`. Arbitrary non-empty boolean values passed. | Compare whole encoded members and require literal `true` or `false`. |
+| Value integrity | Pipe characters split defaults, percent sequences decoded twice, and dollar-containing defaults were evaluated. Indirect assignment stripped trailing newlines. | Escape delimiters, decode once, pass data literally and validate identifier syntax before indirection. |
+| String helpers | Splitting `a*b` on `*` failed to advance. Counting `*` depended on directory contents. | Match literal delimiters, reject empty ones, and disable globbing inside the list counter. |
+| Diagnostics | Debug output included declaration defaults. Verbose exports printed values. | Omit rule dumps and log only exported names. Application logging remains the caller's responsibility. |
+| Network and retry | A direct route with `src 10.0.0.2 uid 1000` returned 1000. A failed final attempt still slept. | Read the field after `src`, bound individual nc attempts and sleep only between command retries. |
+
+## Upgrade checks
+
+1. Look for defaults that relied on a second shell expansion. Replace
+   `-d '$HOME/files'` with `-d "$HOME/files"` when declaration-time expansion
+   is intended. Verify boolean settings, including environment files.
+2. Reserve the names listed in the [README](../README.md). The library
+   shares the shell's function namespace. Source it from a trusted path.
+   Use ordinary writable scalar destinations, never identifiers supplied by
+   users or shell control variables. Avoid exporting the parser state with
+   `set -a`. The direct-execution check assumes the filename `sh-helpers`.
+3. Use `string_match` for patterns. Prefix, suffix and substring tests now
+   match literally. `default` accepts a leading dash. `is_int` recognises
+   non-negative decimal integers that fit the shell. Validate before using
+   numeric comparison helpers, which still forward the shell test status.
+4. Parse once per invocation. Repeated calls no longer append built-ins but
+   retain prior destination values. Empty values still permit fallback.
+   Repeated options form a space-separated string. Avoid them for opaque
+   values that may contain whitespace. Use single-line defaults and enum
+   members. Command substitutions and file reads strip trailing newlines.
+5. Port polling requires an nc implementation supporting `-z -w 1`. The
+   attempt count is not a hard wall-clock deadline. Test the actual target
+   image if relying on this helper. Address detection is best effort.
+
+## Verification and remaining work
+
+Run `sh tests/functions`, `bash tests/functions`, `bash --posix tests/functions`,
+`busybox ash tests/functions` and `zsh --emulate sh tests/functions`.
+The 24 regression cases run alongside the original 34 checks. Use an external
+timeout when testing older versions with known non-terminating cases. Run
+`bash tests/release` for version, checksum and release-note checks.
+
+The local compatibility check covered those five configurations on Debian,
+including BusyBox 1.37.0. The README preview, help and version paths and
+greeter were exercised separately. Native zsh mode, actual network services,
+Alpine userland and deployed images were outside the local matrix.
+
+A separate check used Docker commit `d132c73a`. It extracted 155 declarations
+from 20 tools and `images/build`, supplied synthetic valid inputs, then
+checked each destination and the consumed argument count under dash, Bash,
+Bash POSIX mode and ash. All 84 combinations passed. The check did not
+execute workload commands, evaluate the consumers' dynamic defaults or
+change the vendored copy.
+
+Before updating Docker, review two existing aliases. In `launch-tika`,
+`-h` selects help even though the script also declares it for host. Use
+`--host`. In `backup-borgmatic`, `-V` selects volumes. Use `--verbose` for
+logging. The patch preserves both behaviours. Resolve the aliases in the
+callers before making duplicate declarations fatal in a future release.

@@ -1,0 +1,169 @@
+#!/bin/sh
+# Sourced by tests/functions under every shell in the compatibility matrix.
+# Each case gets a fresh parser. Run in a subshell to contain fatal exits.
+check_case() {
+    case_label=$1 case_expected=$2
+    shift 2
+    case_status=0
+    (
+        set +e
+        # Each test intentionally resets state inside this subshell.
+        # shellcheck disable=SC2030
+        arg_rules='' debug=false verbose=false
+        "$@"
+    ) || case_status=$?
+    test_assert_eq "$case_label" "$case_expected" "$case_status"
+}
+
+caller_state() {
+    items='' mode=''
+    type=initial env=keep result=keep context=keep line=keep item=keep
+    host=keep port=keep timeout=keep count=keep retries=keep
+    arg_value -v type -f --type -r
+    arg_enum -v mode -f --mode -o fast -o slow -d fast
+    parse_args --type yaml
+    split_string , a,b items
+    is_in a "$items" || return 1
+    retry 1 true || return 1
+    wait_for_port example.invalid 80 0 && return 1
+    [ "$type:$mode" = yaml:fast ] &&
+        [ "$env:$result:$context:$line:$item" = keep:keep:keep:keep:keep ] &&
+        [ "$host:$port:$timeout:$count:$retries" = keep:keep:keep:keep:keep ]
+}
+
+strict_args() {
+    result='' checked=''
+    set -eu
+    arg_value -v result -f --name -r
+    arg_file -v checked -f --file -c
+    parse_args --name ok --file "$0" -- tail
+    [ "$result:$checked:$PARSE_ARGS_CONSUMED" = "ok:$0:5" ]
+}
+
+# shellcheck disable=SC2031 # Runs inside the same isolated test case.
+resolution() {
+    first='' second=two dest='' extra=''
+    arg_value -v dest -f -n -e first -e second -d fallback
+    arg_array -v extra -f -x
+    saved_rules=$arg_rules
+    parse_args -x a -x b subcommand
+    [ "$dest:$extra:$PARSE_ARGS_CONSUMED" = 'two:a b:4' ] || return 1
+    parse_args -n override --debug
+    [ "$dest:$debug:$verbose:$arg_rules" = "override:true:true:$saved_rules" ]
+}
+
+literal_values() {
+    dest='' choice=''
+    # shellcheck disable=SC2016 # Literal dollar signs must survive.
+    sample='cost $5 | %20 ; a=b,c *'
+    arg_value -v dest -f -n -d "$sample"
+    arg_enum -v choice -f -c -o 'New York' -o 'a,b'
+    parse_args -c 'a,b'
+    [ "$dest:$choice" = "$sample:a,b" ]
+}
+
+literal_splitting() {
+    items=''
+    split_string '*' 'a*b' items
+    [ "$items" = 'a b' ] && [ "$(list_count '*')" = 1 ] &&
+        [ "$(split_and_join ':a::' : ,)" = ',a,,' ]
+}
+
+assignment() {
+    literal='a "quoted" value
+'
+    setvar dest "$literal"
+    [ "$dest" = "$literal" ]
+}
+
+bad_declaration() { arg_int -v n -z; }
+missing_scalar() { arg_value -v dest -f -n; parse_args -n; }
+missing_array() { arg_array -v dest -f -x; parse_args -x; }
+bad_enum() { arg_enum -v city -f -c -o 'New York'; parse_args -c York; }
+bad_bool() { opt=maybe; arg_bool -v enabled -f -b -e opt; parse_args; }
+overflow() { arg_int -v num -f -n -l 10; parse_args -n 9999999999999999999999999; }
+bad_range() { if is_int bad 1 10; then return 1; fi; return 0; }
+route_source() {
+    # shellcheck disable=SC2317 # Called indirectly by get_ip.
+    hostname() { echo 127.0.0.1; }
+    # shellcheck disable=SC2317
+    ip() { echo '1.1.1.1 dev eth0 src 10.0.0.2 uid 1000'; }
+    [ "$(get_ip)" = 10.0.0.2 ]
+}
+
+source_state() {
+    unset _sh_helpers_idempotency_check
+    context=caller line=caller help_doc=caller
+    # shellcheck source=sh-helpers
+    . "$(dirname "$0")/../sh-helpers"
+    arg_value -v dest -f -n
+    # shellcheck source=sh-helpers
+    . "$(dirname "$0")/../sh-helpers"
+    parse_args -n ok
+    [ "$context:$line:$help_doc:$dest" = caller:caller:caller:ok ]
+}
+
+# shellcheck disable=SC2317 # Callbacks invoked indirectly by retry.
+retry_state() {
+    tries=0 sleeps=0
+    sleep() { sleeps=$((sleeps + 1)); }
+    try_again() {
+        tries=$((tries + 1))
+        retry 1 true || return 1
+        [ "$tries" = 3 ]
+    }
+    retry 03 try_again || return 1
+    retry 1 false && return 1
+    [ "$tries:$sleeps" = 3:2 ]
+}
+
+diagnostics() {
+    verbose=true
+    output=$(export_if_changed EXAMPLE_VALUE private_value 2>&1)
+    case "$output" in *private_value*) return 1 ;; esac
+    arg_value -v dest -f -n -d private_value
+    output=$(parse_args --debug 2>&1)
+    case "$output" in *private_value*) return 1 ;; esac
+}
+
+literal_strings() {
+    contains abc '*' && return 1
+    startswith '?' abc && return 1
+    endswith '*' abc && return 1
+    [ "$(default '' -1 5)" = -1 ] && [ "$(join , '' b '')" = ',b,' ]
+}
+
+missing_required() { dest=''; arg_value -v dest -f -n -r; parse_args; }
+invalid_range() { arg_int -v num -f -n -g 3 -l 2; }
+invalid_file() { arg_file -v dest -f -f -c; parse_args -f /dev/null; }
+readonly_state() {
+    readonly type=keep env=keep flags=keep var=keep result=keep
+    arg_int -v dest -f -n -g 1 -l 5
+    parse_args -n 5
+    [ "$dest" = 5 ]
+}
+
+check_case 'metadata and repeated sourcing' 0 source_state
+check_case 'read-only caller variables' 0 readonly_state
+check_case 'nested retry and no final sleep' 0 retry_state
+check_case 'default and export log privacy' 0 diagnostics
+check_case 'literal string semantics' 0 literal_strings
+check_case 'required argument' 2 missing_required
+check_case 'reversed bounds' 2 invalid_range
+check_case 'non-regular file' 2 invalid_file
+check_case 'caller state and declared outputs' 0 caller_state
+check_case 'nounset and positional forwarding' 0 strict_args
+check_case 'precedence, repeated values and stable rules' 0 resolution
+check_case 'literal defaults and enum punctuation' 0 literal_values
+check_case 'literal delimiters and wildcard lists' 0 literal_splitting
+check_case 'preserve trailing newline' 0 assignment
+check_case 'route source field' 0 route_source
+check_case 'invalid range input returns false' 0 bad_range
+check_case 'missing scalar' 2 missing_scalar
+check_case 'missing array value' 2 missing_array
+check_case 'malformed declaration' 2 bad_declaration
+check_case 'partial enum' 2 bad_enum
+check_case 'invalid boolean' 2 bad_bool
+check_case 'integer overflow' 2 overflow
+check_case 'invalid identifier' 2 setvar 2bad value
+check_case 'empty delimiter' 2 split_string '' abc dest
