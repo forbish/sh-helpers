@@ -26,7 +26,7 @@ a second file costs more than the shared conventions save. If your interface
 needs arbitrary lists of strings, nested data or several independent parsers
 in one process, use a runtime that provides those types directly.
 
-## Quick start
+## Installation
 
 Download the pinned release into an empty directory and verify its checksum
 before sourcing it. Alternatively, use the copy in this checkout.
@@ -36,6 +36,15 @@ curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.1/sh-h
 curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.1/sh-helpers.sha256" &&
 sha256sum -c sh-helpers.sha256
 ```
+
+If you keep a copy in Git, [Contractor](https://github.com/forbish/contractor)
+can track releases and update the file with Renovate. In the
+[setup wizard](https://forbish.github.io/contractor/), choose GitHub releases
+for `forbish/sh-helpers`, select `sh-helpers` from the tagged repository,
+and set the destination to the path your scripts source, such as
+`tools/sh-helpers`. Review and commit the generated manifest and pinned copy.
+
+## Quick start
 
 Keep a reviewed, pinned copy of [sh-helpers](sh-helpers) beside the script.
 Source it with `.` in the current shell. The file only needs to be readable.
@@ -106,8 +115,7 @@ available system utilities. Port checks require an nc variant with
   next word even if it starts with a dash. Use `--` before positional
   arguments that start with a dash.
 - Test help, a successful invocation and a rejected input on the target
-  shells. See the [compatibility audit](docs/correctness-audit.md) for
-  upgrade checks, limitations and the test matrix.
+  shells. See the [changelog](CHANGELOG.md) before updating a pinned copy.
 
 ## Function Reference
 
@@ -124,7 +132,7 @@ available system utilities. Port checks require an nc variant with
 | `fatal_arg MSG`               | Fatal error for invalid arguments (exit 2)         |
 | `fatal_error MSG`             | Fatal error for runtime errors (exit 1)            |
 | `fatal_command_not_found CMD` | Fatal error for missing commands (exit 127)        |
-| `require_arg VALUE ENV FLAGS`       | Validates argument presence, suggests --help       |
+| `require_arg VALUE ENV FLAGS` | Validates argument presence, suggests --help       |
 | `exit_healthy [MSG]`          | Exits success with optional message (health check) |
 | `exit_unhealthy [MSG]`        | Exits failure with optional message (health check) |
 | `exit_success [MSG]`          | Exits success with optional message (generic)      |
@@ -135,7 +143,7 @@ available system utilities. Port checks require an nc variant with
 
 | Function                 | Description                                                                |
 | ------------------------ | -------------------------------------------------------------------------- |
-| `is_int VALUE [MIN MAX]` | Checks representable non-negative integers and inclusive bounds          |
+| `is_int VALUE [MIN MAX]` | Checks representable non-negative integers and inclusive bounds            |
 | `eq A B`                 | Numeric equality (A == B)                                                  |
 | `ne A B`                 | Numeric inequality (A != B)                                                |
 | `gt A B`                 | Greater than (A > B)                                                       |
@@ -144,8 +152,8 @@ available system utilities. Port checks require an nc variant with
 | `le A B`                 | Less or equal (A <= B)                                                     |
 | `str_eq A B`             | String equality                                                            |
 | `str_ne A B`             | String inequality                                                          |
-| `is_true VAL`            | Accepts true, yes, on or 1                                                  |
-| `is_false VAL`           | Accepts false, no, off or 0                                                 |
+| `is_true VAL`            | Accepts true, yes, on or 1                                                 |
+| `is_false VAL`           | Accepts false, no, off or 0                                                |
 | `is_empty STR`           | Checks if string is empty                                                  |
 | `is_non_empty STR`       | Checks if string is non-empty                                              |
 | `is_pattern STR REGEX`   | Validates string against regex                                             |
@@ -158,15 +166,15 @@ available system utilities. Port checks require an nc variant with
 | `trim STR`                               | Removes leading/trailing whitespace       |
 | `tolower STR`                            | Converts to lowercase                     |
 | `toupper STR`                            | Converts to uppercase                     |
-| `len STR`                                | Returns byte count                     |
+| `len STR`                                | Returns byte count                        |
 | `string_match PATTERN STR`               | Generic pattern matching (shell globs)    |
 | `startswith PREFIX STR`                  | Checks string prefix                      |
 | `endswith SUFFIX STR`                    | Checks string suffix                      |
 | `contains HAYSTACK NEEDLE`               | Checks substring                          |
 | `split_string DELIM STR VAR`             | Splits string into space-separated values |
 | `split_and_join STR DELIM_OLD DELIM_NEW` | Splits and rejoins with new delimiter     |
-| `encode STR`                             | Escapes selected rule characters                |
-| `decode STR`                             | Decodes selected rule escapes                |
+| `encode STR`                             | Escapes selected rule characters          |
+| `decode STR`                             | Decodes selected rule escapes             |
 
 ### List Operations
 
@@ -205,29 +213,30 @@ available system utilities. Port checks require an nc variant with
 
 ### Command & Network Helpers
 
-| Function                            | Description                                |
-| ----------------------------------- | ------------------------------------------ |
-| `command_exists CMD`                | Checks if command is available in PATH     |
-| `retry COUNT [CMD...]`              | Up to COUNT attempts with fixed 1 s sleeps               |
-| `get_ip`                            | Guesses an address, falling back to 127.0.0.1         |
+| Function                            | Description                                    |
+| ----------------------------------- | ---------------------------------------------- |
+| `command_exists CMD`                | Checks if command is available in PATH         |
+| `retry COUNT [CMD...]`              | Up to COUNT attempts with fixed 1 s sleeps     |
+| `get_ip`                            | Guesses an address, falling back to 127.0.0.1  |
 | `wait_for_port HOST PORT [TIMEOUT]` | Polls with nc -z -w 1, TIMEOUT limits attempts |
 
 ### Argument Parsing
 
 Build CLI tools with declarative argument definitions:
 
-| Function                                                              | Description                                  |
-| --------------------------------------------------------------------- | -------------------------------------------- |
-| `arg_value -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | String value argument                        |
-| `arg_int -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-g MIN] [-l MAX] [-r]` | Integer argument with range validation       |
-| `arg_enum -v VAR -f FLAG [-e ENV] [-d DEFAULT] -o OPT1 -o OPT2 [-r]`  | Enum argument with constrained values        |
-| `arg_bool -v VAR -f FLAG [-e ENV] [-d DEFAULT]`                       | Boolean flag with canonical true or false output                        |
-| `arg_file -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`             | With -c, requires a non-empty regular file      |
-| `arg_dir -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`              | Directory path argument with existence check |
-| `arg_array -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | Repeatable, joined with spaces (boundaries lost)                  |
-| `parse_args "$@"`                                                     | Processes defined arguments                  |
+| Function                                                              | Description                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------ |
+| `arg_value -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | String value argument                            |
+| `arg_int -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-g MIN] [-l MAX] [-r]` | Integer argument with range validation           |
+| `arg_enum -v VAR -f FLAG [-e ENV] [-d DEFAULT] -o OPT1 -o OPT2 [-r]`  | Enum argument with constrained values            |
+| `arg_bool -v VAR -f FLAG [-e ENV] [-d DEFAULT]`                       | Boolean flag with canonical true or false output |
+| `arg_file -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`             | With -c, requires a non-empty regular file       |
+| `arg_dir -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-c] [-r]`              | Directory path argument with existence check     |
+| `arg_array -v VAR -f FLAG [-e ENV] [-d DEFAULT] [-r]`                 | Repeatable, joined with spaces (boundaries lost) |
+| `parse_args "$@"`                                                     | Processes defined arguments                      |
 
 **Common flags for `arg_*` functions:**
+
 - `-v VAR` - Variable name to store value
 - `-f FLAG` - Flag name (repeatable: `-f "--long" -f "-l"`)
 - `-e ENV` - Environment variable(s) to check (repeatable, will apply first found)
@@ -266,6 +275,7 @@ For initially empty scalar destinations, a non-empty CLI value wins, followed by
 ## Examples
 
 See `examples/` for complete working scripts:
+
 - **greeter** - Argument parsing, string operations, loops
 - **health** - Network helpers, retry logic, command detection
 - **template** - Standardised script design for consistency
@@ -287,4 +297,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Requirements: POSIX compl
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
-

@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Correct literal delimiter and substring handling, assignment of trailing
   newlines, retry timing, route parsing and port checks.
 
-See the [upgrade notes](docs/correctness-audit.md) before updating a pinned copy.
+When upgrading, use `-d "$HOME/files"` for expansion by the calling shell.
+Single-quoted defaults stay literal. Use `string_match` for wildcard patterns.
+Check settings such as `INSECURE=1` that previously evaluated as false.
 
 ## [1.0.0] - 2025-10-28
 

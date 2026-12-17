@@ -27,10 +27,23 @@ if ! _sh_helpers_is_sourced; then
     tool_version="1.0.1"
 fi
 
+# Reserve _shh_ for scratch variables even in subshells. They inherit
+# readonly names from the caller, so an assignment to e.g. count can fail.
+
 # --- Metadata helpers -----------------------------------------------------
 
 script_name() {
-    printf '%s' "${tool_name:-forbish/${0##*/}}"
+    # Scripts can set tool_name after sourcing, so resolve it on each call.
+    if is_non_empty "${tool_name:-}"; then
+        printf '%s' "$tool_name"
+    else
+        # Native zsh changes $0 to the function name inside this function.
+        _shh_script_path=$0
+        if [ -n "${ZSH_VERSION:-}" ]; then
+            _shh_script_path=${ZSH_ARGZERO:-$0}
+        fi
+        printf 'forbish/%s' "${_shh_script_path##*/}"
+    fi
 }
 
 # --- Logging helpers ------------------------------------------------------
@@ -43,10 +56,13 @@ error() { log ERROR "$1"; }
 
 # Generic exit with optional verbose logging
 exit_with_status() {
-    if is_true "${verbose:-false}" && is_non_empty "${2:-}"; then
-        log "$3" "$2"
+    _shh_exit_code=$1
+    _shh_exit_message=${2:-}
+    _shh_exit_level=$3
+    if is_true "${verbose:-false}" && is_non_empty "$_shh_exit_message"; then
+        log "$_shh_exit_level" "$_shh_exit_message"
     fi
-    exit "$1"
+    exit "$_shh_exit_code"
 }
 
 exit_healthy() { exit_with_status 0 "${1:-}" HEALTHY; }
@@ -315,97 +331,95 @@ Supports:
     - Use the functions in your script
 
 Core Functions:
-    script_name        			Generate a descriptive name
-    log                  		Logs a message with level and script context
-    info                 		Logs an informational message (when verbose=true)
-    debug                		Logs a debug message (when debug=true)
-    warn                 		Logs a warning message
-    error                		Logs an error message
-    exit_healthy         		Exits with success status and optional message (health checks)
-    exit_unhealthy       		Exits with failure status and optional message (health checks)
-    exit_success         		Exits with success status and optional message (generic)
-    exit_fail            		Exits with failure status and optional message (generic)
-    fatal                		Generic fatal error with custom exit code
-    fatal_arg            		Fatal error for invalid arguments
-    fatal_error          		Fatal error for general errors
-    fatal_command_not_found		Fatal error for missing commands
-    require_arg          		Validation for base args, suggests checking help if missing
-    exit_with_message    		Prints message and exits successfully
-    command_exists       		Checks if a command is available in PATH
+    script_name                 Generate a descriptive name
+    log                         Logs a message with level and script context
+    info                        Logs an informational message (when verbose=true)
+    debug                       Logs a debug message (when debug=true)
+    warn                        Logs a warning message
+    error                       Logs an error message
+    exit_healthy                Exits with success status and optional message (health checks)
+    exit_unhealthy              Exits with failure status and optional message (health checks)
+    exit_success                Exits with success status and optional message (generic)
+    exit_fail                   Exits with failure status and optional message (generic)
+    fatal                       Generic fatal error with custom exit code
+    fatal_arg                   Fatal error for invalid arguments
+    fatal_error                 Fatal error for general errors
+    fatal_command_not_found     Fatal error for missing commands
+    require_arg                 Validation for base args, suggests checking help if missing
+    exit_with_message           Prints message and exits successfully
 
 Comparisons & Validation:
-    is_int               		Checks if value is an integer (optionally in range)
-    eq, ne, gt, lt, ge, le 		Numeric comparison operators
-    str_eq, str_ne         		String equality/inequality checks
-    is_true, is_false     		Boolean value checks
-    is_empty, is_non_empty 		String emptiness checks
-    is_pattern           		Validates string against regex pattern
-    charset              		Returns common character sets for validation
+    is_int                      Checks a non-negative integer and optional range
+    eq, ne, gt, lt, ge, le      Numeric comparison operators
+    str_eq, str_ne              String equality/inequality checks
+    is_true, is_false           Recognise true/false, yes/no, on/off and 1/0
+    is_empty, is_non_empty      String emptiness checks
+    is_pattern                  Validates string against regex pattern
+    charset                     Returns common character sets for validation
                                 (alnum, hex, base64, ascii, env-var, password-safe)
 
 String Operations:
-    split_string         		Splits delimited string into space-separated values
-    split_and_join       		Splits delimited string and joins with different separator
-    trim                 		Removes leading/trailing whitespace
-    tolower, toupper     		Case conversion
-    string_match         		Generic string pattern matching (shell globs)
-    startswith, endswith 		Checks string prefixes/suffixes
-    contains             		Checks if string contains substring
-    encode, decode       		Escaping for argument rules
-    len              			Gets string length
+    split_string                Splits delimited string into space-separated values
+    split_and_join              Splits delimited string and joins with different separator
+    trim                        Removes leading/trailing whitespace
+    tolower, toupper            Case conversion
+    string_match                Generic string pattern matching (shell globs)
+    startswith, endswith        Checks string prefixes/suffixes
+    contains                    Checks if string contains substring
+    encode, decode              Escaping for argument rules
+    len                         Counts bytes
 
 List Operations:
-    is_in                		Checks if item exists in space-separated list
-    first_in             		Finds first item from list A that exists in list B
-    default              		Returns first non-empty value from arguments
-    list_count           		Counts elements in space-separated list
+    is_in                       Checks if item exists in space-separated list
+    first_in                    Finds first item from list A that exists in list B
+    default                     Returns first non-empty value from arguments
+    list_count                  Counts elements in space-separated list
 
 Variable Management:
-    setvar               		Safely assigns value to variable by name
-    validate_var_name    		Validates variable name pattern
-    export_if_changed    		Export variable only if value is different, with logging
-    expand_env           		Safely expands environment variable
-    get_env_var_names    		Get environment variable names matching pattern
-    var_from_heredoc     		Reads heredoc content into variable
+    setvar                      Safely assigns value to variable by name
+    validate_var_name           Validates variable name pattern
+    export_if_changed           Export variable only if value is different, with logging
+    expand_env                  Safely expands environment variable
+    get_env_var_names           Get environment variable names matching pattern
+    var_from_heredoc            Reads heredoc content into variable
 
 Arrays & Collections:
-    join                 		Joins array elements with separator
-    append_csv           		Appends value with comma separator
-    append_psv           		Appends value with pipe separator
-    append_spaced        		Appends value with space separator
+    join                        Joins array elements with separator
+    append_csv                  Appends value with comma separator
+    append_psv                  Appends value with pipe separator
+    append_spaced               Appends value with space separator
 
 File Operations:
-    is_file              		Checks if path is a regular file
-    is_non_empty_file    		Checks if file exists and is not empty
-    is_dir               		Checks if path is a directory
-    is_non_empty_dir     		Checks if directory exists and has content
-    is_executable        		Checks if file is executable
-    read_file_value      		Reads file into variable with error handling and debug logging
-    realpath_fallback    		POSIX-compatible realpath implementation
+    is_file                     Checks if path is a regular file
+    is_non_empty_file           Checks if file exists and is not empty
+    is_dir                      Checks if path is a directory
+    is_non_empty_dir            Checks if directory exists and has content
+    is_executable               Checks if file is executable
+    read_file_value             Reads file into variable with error handling and debug logging
 
 Command / Binary helpers:
-    command_exists       		Checks if a command is available in PATH
-    retry                		Retries command execution with backoff
+    command_exists              Checks if a command is available in PATH
+    retry                       Retries with a one-second delay between attempts
 
 Network helpers:
-    get_ip               		Gets the first non-loopback IP address
-    wait_for_port        		Waits for network port to become available
+    get_ip                      Detects an address or falls back to 127.0.0.1
+    wait_for_port               Polls a port using nc -z -w 1
 
 Argument builder and parser:
-    arg_value            		Defines string value argument
-    arg_int              		Defines integer argument with optional range validation
-    arg_enum             		Defines enum argument with constrained value set
-    arg_dir              		Defines directory argument with optional existence check
-    arg_file             		Defines file argument with optional existence and non-empty check
-    arg_bool             		Normalises true/false, yes/no, on/off or 1/0 (case insensitive)
-    arg_array            		Defines array argument, joins repeated values with spaces
-    parse_args           		Processes declared options
+    arg_value                   Defines string value argument
+    arg_int                     Defines integer argument with optional range validation
+    arg_enum                    Defines enum argument with constrained value set
+    arg_dir                     Defines directory argument with optional existence check
+    arg_file                    Defines file argument with optional existence and non-empty check
+    arg_bool                    Normalises true/false, yes/no, on/off or 1/0 (case insensitive)
+    arg_array                   Defines array argument, joins repeated values with spaces
+    parse_args                  Processes declared options
 
     Common arg_* flags:
         -v <var>       Variable name to store value
         -f <flag>      Flag name (repeatable: -f "--long" -f "-l")
         -e <env>       Environment variable(s) to check (repeatable)
-        -d <default>   Default value if not provided
+        -d <default>   Literal default if not provided
         -r             Mark as required (fatal error if missing)
 
     Type-specific flags:
@@ -415,16 +429,16 @@ Argument builder and parser:
 
     Key behaviors:
         - Declare variables before calling arg_* functions to avoid shellcheck warnings
-        - parse_args stops at first non-flag (enables [OPTIONS] COMMAND pattern)
+        - parse_args consumes -- or stops before the first positional argument
         - Use shift "$PARSE_ARGS_CONSUMED" to access positional arguments
         - Resolution order: flag → environment variable → default
         - Automatically adds --help/-h, --version/-v, --debug/-D, --verbose/-V
 
 Options:
-    --debug, -D        		Enable debug output
-    --verbose, -V        		Enable verbose output
-    --version, -v        		Show version information
-    --help, -h           		Show this help message
+    --debug, -D                 Enable debug output
+    --verbose, -V               Enable verbose output
+    --version, -v               Show version information
+    --help, -h                  Show this help message
 
 Example:
     # Display help
@@ -595,6 +609,7 @@ _parse_arg_options() {
     if [ -n "$_shh_decl_min" ] && [ -n "$_shh_decl_max" ] && gt "$_shh_decl_min" "$_shh_decl_max"; then
         fatal_arg "$_shh_decl_result_var: minimum exceeds maximum"
     fi
+    # An absent boolean flag defaults to false unless the caller supplied a default.
     if [ "$_shh_decl_result_var" = arg_bool ] && [ -z "$_shh_decl_def" ]; then _shh_decl_def=false; fi
 
     # Return the parsed values
@@ -633,6 +648,7 @@ _validate_arg_value() {
     if [ -n "$_shh_env" ]; then
         _shh_label="${_shh_flags:+$_shh_flags or }$_shh_env"
     fi
+    # Optional values may remain empty even when a type or file check is set.
     if [ -z "$1" ]; then
         [ -z "$_shh_required" ] || fatal_arg "$_shh_label is required. Run with --help for usage"
         return 0
@@ -703,7 +719,8 @@ _parse_rule() {
 
 # Main argument parser
 parse_args() {
-    # Built-ins come last so existing application aliases retain precedence.
+    # Keep built-ins out of arg_rules so repeated calls do not duplicate them.
+    # Application flags take precedence over debug and verbose aliases.
     _shh_rules="${arg_rules:+$arg_rules|}"
     _shh_rules="${_shh_rules}type=bool;var=debug;flags=--debug,-D;def=false|"
     _shh_rules="${_shh_rules}type=bool;var=verbose;flags=--verbose,-V;def=false|"
@@ -721,7 +738,7 @@ parse_args() {
             --help | -h) help ;;
             --version | -v) version ;;
             -*)
-                # Find matching rule
+                # Match whole aliases in declaration order. Help and version are reserved.
                 case "$1" in *,*) unknown_option "$1" ;; esac
                 _shh_rest=$_shh_rules
                 while [ -n "$_shh_rest" ]; do
@@ -736,6 +753,7 @@ parse_args() {
                     fatal_arg "$1 requires a value"
                 fi
 
+                # A value can start with a dash. Only recognise -- at an option boundary.
                 case "$_shh_type" in
                     bool)
                         setvar "$_shh_var" "true"
@@ -759,7 +777,7 @@ parse_args() {
 
     done
 
-    # Apply defaults and environment variables
+    # Preserve supplied values, then try environment names in declaration order.
     _shh_rest=$_shh_rules
     while [ -n "$_shh_rest" ]; do
         _parse_rule "${_shh_rest%%|*}"
@@ -775,11 +793,13 @@ parse_args() {
             fi
             _shh_names=${_shh_names#*,}
         done
+        # Defaults were already expanded by the caller. Never evaluate them again.
         if [ -n "$_shh_def" ]; then
             setvar "$_shh_var" "$(decode "$_shh_def")"
         fi
     done
 
+    # Validate the resolved destinations regardless of which source supplied them.
     _shh_rest=$_shh_rules
     while [ -n "$_shh_rest" ]; do
         _parse_rule "${_shh_rest%%|*}"
