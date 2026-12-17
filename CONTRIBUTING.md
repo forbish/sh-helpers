@@ -6,7 +6,7 @@ Thanks for your interest! This guide covers the essentials for contributing.
 
 ### 1. POSIX Compliance Required
 
-Must work in sh, dash, ash, bash, zsh, busybox.
+Test sh, dash, BusyBox ash, Bash, Bash POSIX mode, native zsh and zsh in sh emulation. Keep zsh-specific options guarded and scoped to a subshell.
 
 **Avoid:** `[[`, `local`, arrays, `=~`, `<<<`, `source`, `function` keyword  
 **Use:** `[`, direct assignment, space-separated strings, `grep`/`case`, heredocs, `.`, `name()` syntax
@@ -14,14 +14,15 @@ Must work in sh, dash, ash, bash, zsh, busybox.
 ### 2. Test in Multiple Shells
 
 ```bash
-sh ./sh-helpers --help
-bash ./sh-helpers --help
-zsh ./sh-helpers --help
+sh tests/run-shell sh
+sh tests/run-shell bash --posix
+sh tests/run-shell zsh
+sh tests/run-shell zsh --emulate sh
 ```
 
 ### 3. Zero External Dependencies
 
-Only standard POSIX utilities: `grep`, `sed`, `tr`, `cut`, `wc`, `awk`, `cat`, `printf`, `test`, `date`
+Network helpers may probe optional system tools such as nc. Keep core helpers limited to standard POSIX utilities such as `grep`, `sed`, `tr`, `cut`, `wc`, `awk`, `cat`, `printf`, `test`, `date`
 
 Avoid: `jq`, `yq`, `realpath`, GNU-specific flags
 

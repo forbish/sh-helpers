@@ -73,6 +73,23 @@ Try `sh preview --help`, `PREVIEW_LINES=3 sh preview README.md` and
 The author writes the help text. Keep it next to the declarations and test
 both when changing an option.
 
+## Shell compatibility
+
+Use `#!/bin/sh` for scripts intended to run on multiple systems. A zsh login
+shell can run those scripts directly. The shebang selects their interpreter.
+
+You can also source the library in a native zsh script. CI exercises native
+zsh and `zsh --emulate sh`, alongside ash, dash, Bash and Bash POSIX mode.
+Native zsh keeps its own semantics in your code. For example, an unquoted
+scalar does not normally split into words. Use braces in expressions such
+as `"${name}:active"` and avoid special destinations such as `status` and
+`path`. Set `tool_name` explicitly for consistent log labels. The library
+enables zsh pattern expansion only inside the `string_match` subshell.
+
+The core functions use POSIX shell syntax. Network discovery depends on
+available system utilities. Port checks require an nc variant with
+`-z -w 1` support. A missing nc returns failure.
+
 ## Conventions for maintained scripts
 
 - Source once near the top. Set `tool_name`, `tool_version` and `help_doc`

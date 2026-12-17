@@ -9,8 +9,14 @@ if [ "${_sh_helpers_idempotency_check:-}" = "1" ] && command -v _sh_helpers_is_s
 fi
 _sh_helpers_idempotency_check=1
 
-# Helper function to check if sourced (used by other scripts)
-_sh_helpers_is_sourced() { [ "${0##*/}" != "sh-helpers" ]; }
+# Native zsh changes $0 inside functions and while sourcing a file.
+# Capture execution mode at file scope before either can obscure the caller.
+_shh_direct=false
+case "${ZSH_EVAL_CONTEXT:-}" in
+    *:file) ;;
+    *) [ "${0##*/}" != sh-helpers ] || _shh_direct=true ;;
+esac
+_sh_helpers_is_sourced() { [ "$_shh_direct" = false ]; }
 
 # --- Metadata -------------------------------------------------------------
 
@@ -110,7 +116,7 @@ is_true() { [ "${1:-}" = "true" ]; }
 is_empty() { [ -z "$1" ]; }
 is_non_empty() { [ -n "$1" ]; }
 
-is_pattern() { printf '%s' "$1" | grep -E "$2" > /dev/null 2>&1 || return 1; }
+is_pattern() { printf '%s\n' "$1" | grep -E -e "$2" > /dev/null 2>&1 || return 1; }
 
 # Return common character sets for validation
 charset() {
@@ -136,19 +142,30 @@ split_string() {
 }
 
 trim() (
-    trimmed="${1#"${1%%[![:space:]]*}"}"
-    printf '%s' "${trimmed%"${trimmed##*[![:space:]]}"}"
+    _shh_trimmed="${1#"${1%%[![:space:]]*}"}"
+    printf '%s' "${_shh_trimmed%"${_shh_trimmed##*[![:space:]]}"}"
 )
 
 tolower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 toupper() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]'; }
-# shellcheck disable=SC2254 # intentional glob pattern matching
-string_match() { case "$2" in $1) return 0 ;; *) return 1 ;; esac }
+string_match() (
+    # Native zsh needs pattern expansion here only. The subshell restores options.
+    if [ -n "${ZSH_VERSION:-}" ] && command -v setopt >/dev/null 2>&1; then
+        setopt globsubst
+    fi
+    # shellcheck disable=SC2254 # intentional glob pattern matching
+    case "$2" in $1) return 0 ;; *) return 1 ;; esac
+)
 startswith() { case "$2" in "$1"*) return 0 ;; *) return 1 ;; esac; }
 endswith() { case "$2" in *"$1") return 0 ;; *) return 1 ;; esac; }
 contains() { case "$1" in *"$2"*) return 0 ;; *) return 1 ;; esac }
-encode() { printf '%s' "$1" | sed "s/%/%25/g; s/|/%7C/g; s/ /%20/g; s/;/%3B/g; s/=/%3D/g; s/,/%2C/g" 2> /dev/null; }
-decode() { printf '%s' "$1" | sed 's/%20/ /g; s/%3B/;/g; s/%3D/=/g; s/%2C/,/g; s/%7C/|/g; s/%25/%/g' 2> /dev/null; }
+# Rule fields are single-line strings. Feed sed a terminated text line.
+_shh_transform() {
+    _shh_transformed=$(printf '%s\n' "$1" | sed "$2") || return 1
+    printf '%s' "$_shh_transformed"
+}
+encode() { _shh_transform "$1" 's/%/%25/g; s/|/%7C/g; s/ /%20/g; s/;/%3B/g; s/=/%3D/g; s/,/%2C/g'; }
+decode() { _shh_transform "$1" 's/%20/ /g; s/%3B/;/g; s/%3D/=/g; s/%2C/,/g; s/%7C/|/g; s/%25/%/g'; }
 
 # Return length of string
 len() { printf '%s' "$1" | wc -c | tr -d ' '; }
@@ -166,22 +183,22 @@ is_in() {
 
 # Find first common value between two lists
 first_in() (
-    preferred="$1" available="$2" remaining="$preferred"
-    while is_non_empty "$remaining"; do
-        item="${remaining%% *}"
-        case " $available " in *" $item "*) printf '%s' "$item" && return 0 ;; esac
-        str_eq "$item" "$remaining" && break
-        remaining="${remaining#* }"
+    _shh_preferred="$1" _shh_available="$2" _shh_remaining="$_shh_preferred"
+    while is_non_empty "$_shh_remaining"; do
+        _shh_item="${_shh_remaining%% *}"
+        case " $_shh_available " in *" $_shh_item "*) printf '%s' "$_shh_item" && return 0 ;; esac
+        str_eq "$_shh_item" "$_shh_remaining" && break
+        _shh_remaining="${_shh_remaining#* }"
     done
     return 1
 )
 
 # Return first non-empty value from arguments
 default() (
-    for arg; do
-        case "$arg" in
+    for _shh_arg; do
+        case "$_shh_arg" in
             ?*)
-                printf '%s' "$arg"
+                printf '%s' "$_shh_arg"
                 return 0
                 ;;
         esac
@@ -191,17 +208,21 @@ default() (
 
 # Count elements in space-separated list
 list_count() (
-    list="$1" count=0
-    if is_empty "$list"; then
-        printf '0'
-        return 0
-    fi
-    set -f
-    IFS=" "
-    for list_entry in $list; do
-        count=$((count + 1))
+    _shh_list=$1
+    _shh_count=0
+    while [ -n "$_shh_list" ]; do
+        case "$_shh_list" in
+            ' '*) _shh_list=${_shh_list# } ;;
+            *)
+                _shh_count=$((_shh_count + 1))
+                case "$_shh_list" in
+                    *' '*) _shh_list=${_shh_list#* } ;;
+                    *) break ;;
+                esac
+                ;;
+        esac
     done
-    printf '%s' "$count"
+    printf '%s' "$_shh_count"
 )
 
 # --- Variable Management --------------------------------------------------
@@ -223,10 +244,18 @@ validate_var_name() {
 # Export variable only if value is different, with logging
 export_if_changed() {
     validate_var_name "$1" export_if_changed
-    if str_ne "$(expand_env "$1")" "$2"; then
+    _shh_read "$1"
+    if str_ne "$_shh_value" "$2"; then
         export "$1=$2"
         info "Set $1"
     fi
+}
+
+# Command substitution strips trailing newlines. Read the exact scalar for
+# fallback and validation so the caller gets precisely what was checked.
+_shh_read() {
+    validate_var_name "$1" _shh_read
+    eval "_shh_value=\${$1-}"
 }
 
 # Safely expand environment variable
@@ -237,8 +266,8 @@ expand_env() {
 
 # Get environment variable names matching pattern
 get_env_var_names() (
-    pattern="${1:-^[A-Z][A-Z0-9_]*$}"
-    env | cut -d= -f1 | grep -E "$pattern" 2> /dev/null
+    _shh_pattern="${1:-^[A-Z][A-Z0-9_]*$}"
+    env | cut -d= -f1 | grep -E "$_shh_pattern" 2> /dev/null
 )
 
 # Read heredoc content into variable
@@ -399,13 +428,13 @@ fi
 # --- Arrays & Collections -------------------------------------------------
 
 join() (
-    join_sep="$1" join_result="" join_next=""
+    _shh_join_sep="$1" _shh_join_result="" _shh_join_next=""
     shift
-    for arg in "$@"; do
-        join_result="$join_result$join_next$arg"
-        join_next=$join_sep
+    for _shh_arg in "$@"; do
+        _shh_join_result="$_shh_join_result$_shh_join_next$_shh_arg"
+        _shh_join_next=$_shh_join_sep
     done
-    printf '%s\n' "$join_result"
+    printf '%s\n' "$_shh_join_result"
 )
 
 append() {
@@ -419,14 +448,14 @@ append_spaced() { append " " "$1" "$2"; }
 # Split delimited string and join with different separator
 split_and_join() (
     [ -n "$2" ] || fatal_arg "split_and_join: empty delimiter"
-    remainder=$1
+    _shh_remainder=$1
     while :; do
-        case "$remainder" in
+        case "$_shh_remainder" in
             *"$2"*)
-                printf '%s%s' "${remainder%%"$2"*}" "$3"
-                remainder=${remainder#*"$2"}
+                printf '%s%s' "${_shh_remainder%%"$2"*}" "$3"
+                _shh_remainder=${_shh_remainder#*"$2"}
                 ;;
-            *) printf '%s' "$remainder"; break ;;
+            *) printf '%s' "$_shh_remainder"; break ;;
         esac
     done
 )
@@ -477,25 +506,23 @@ retry() {
 # Get first non-loopback IP address
 get_ip() (
     # macOS / BSD / BusyBox: try hostname -i
-    if command_exists hostname && hostname -i > /dev/null 2>&1; then
-        for ip in $(hostname -i 2> /dev/null); do
-            case "$ip" in
-                127.* | ::1 | "") continue ;;
-                *) printf '%s\n' "$ip" && return 0 ;;
-            esac
-        done
+    if command_exists hostname; then
+        _shh_ip_addr=$(hostname -i 2>/dev/null | awk '{
+            for (i=1; i<=NF; i++) if ($i !~ /^127[.]/ && $i != "::1") {print $i; exit}
+        }')
+        is_non_empty "$_shh_ip_addr" && printf '%s\n' "$_shh_ip_addr" && return 0
     fi
 
     # Linux: best method
     if command_exists ip; then
-        ip_addr=$(ip route get 1.1.1.1 2> /dev/null | awk '/src/ {for (i=1; i<NF; i++) if ($i=="src") {print $(i+1); exit}}' 2> /dev/null)
-        is_non_empty "$ip_addr" && printf '%s' "$ip_addr" && return 0
+        _shh_ip_addr=$(ip route get 1.1.1.1 2> /dev/null | awk '/src/ {for (i=1; i<NF; i++) if ($i=="src") {print $(i+1); exit}}' 2> /dev/null)
+        is_non_empty "$_shh_ip_addr" && printf '%s' "$_shh_ip_addr" && return 0
     fi
 
     # macOS / BSD fallback
     if command_exists ifconfig; then
-        ip_addr=$(ifconfig 2> /dev/null | awk '/inet / && $2 !~ /^127/ {print $2; exit}' 2> /dev/null)
-        is_non_empty "$ip_addr" && printf '%s' "$ip_addr" && return 0
+        _shh_ip_addr=$(ifconfig 2> /dev/null | awk '/inet / && $2 !~ /^127/ {print $2; exit}' 2> /dev/null)
+        is_non_empty "$_shh_ip_addr" && printf '%s' "$_shh_ip_addr" && return 0
     fi
 
     # Safe default
@@ -514,7 +541,7 @@ wait_for_port() {
             return 0
         fi
         _shh_wait_count=$((_shh_wait_count + 1))
-        sleep 1
+        lt "$_shh_wait_count" "$_shh_wait_timeout" && sleep 1
     done
     return 1
 }
@@ -614,6 +641,8 @@ _validate_arg_value() {
             case "$1" in true | false) ;; *) fatal_arg "$_shh_label must be true or false" ;; esac
             ;;
         enum)
+            case "$1" in *'
+'*) fatal_arg "$_shh_label must be a single line" ;; esac
             case ",$_shh_options," in
                 *",$(encode "$1"),"*) ;;
                 *) fatal_arg "$_shh_label must be one of: $(decode "$_shh_options")" ;;
@@ -719,10 +748,11 @@ parse_args() {
     while [ -n "$_shh_rest" ]; do
         _parse_rule "${_shh_rest%%|*}"
         _shh_rest=${_shh_rest#*|}
-        [ -z "$(expand_env "$_shh_var")" ] || continue
+        _shh_read "$_shh_var"
+        [ -z "$_shh_value" ] || continue
         _shh_names="${_shh_env:+$_shh_env,}"
         while [ -n "$_shh_names" ]; do
-            _shh_value=$(expand_env "${_shh_names%%,*}")
+            _shh_read "${_shh_names%%,*}"
             if [ -n "$_shh_value" ]; then
                 setvar "$_shh_var" "$_shh_value"
                 continue 2
@@ -738,7 +768,8 @@ parse_args() {
     while [ -n "$_shh_rest" ]; do
         _parse_rule "${_shh_rest%%|*}"
         _shh_rest=${_shh_rest#*|}
-        _validate_arg_value "$(expand_env "$_shh_var")"
+        _shh_read "$_shh_var"
+        _validate_arg_value "$_shh_value"
     done
 
     # Enable verbose also when debug is set

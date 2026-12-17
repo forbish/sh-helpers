@@ -1,4 +1,5 @@
 #!/bin/sh
+test_script=$0
 # Sourced by tests/functions under every shell in the compatibility matrix.
 # Each case gets a fresh parser. Run in a subshell to contain fatal exits.
 check_case() {
@@ -33,11 +34,10 @@ caller_state() {
 
 strict_args() {
     result='' checked=''
-    set -eu
     arg_value -v result -f --name -r
     arg_file -v checked -f --file -c
-    parse_args --name ok --file "$0" -- tail
-    [ "$result:$checked:$PARSE_ARGS_CONSUMED" = "ok:$0:5" ]
+    parse_args --name ok --file "$test_script" -- tail
+    [ "${result}:${checked}:$PARSE_ARGS_CONSUMED" = "ok:${test_script}:5" ]
 }
 
 # shellcheck disable=SC2031 # Runs inside the same isolated test case.
@@ -59,7 +59,7 @@ literal_values() {
     arg_value -v dest -f -n -d "$sample"
     arg_enum -v choice -f -c -o 'New York' -o 'a,b'
     parse_args -c 'a,b'
-    [ "$dest:$choice" = "$sample:a,b" ]
+    [ "$dest:$choice" = "${sample}:a,b" ]
 }
 
 literal_splitting() {
@@ -95,10 +95,10 @@ source_state() {
     unset _sh_helpers_idempotency_check
     context=caller line=caller help_doc=caller
     # shellcheck source=sh-helpers
-    . "$(dirname "$0")/../sh-helpers"
+    . "$(dirname "$test_script")/../sh-helpers"
     arg_value -v dest -f -n
     # shellcheck source=sh-helpers
-    . "$(dirname "$0")/../sh-helpers"
+    . "$(dirname "$test_script")/../sh-helpers"
     parse_args -n ok
     [ "$context:$line:$help_doc:$dest" = caller:caller:caller:ok ]
 }
@@ -152,7 +152,7 @@ check_case 'required argument' 2 missing_required
 check_case 'reversed bounds' 2 invalid_range
 check_case 'non-regular file' 2 invalid_file
 check_case 'caller state and declared outputs' 0 caller_state
-check_case 'nounset and positional forwarding' 0 strict_args
+check_case 'positional forwarding' 0 strict_args
 check_case 'precedence, repeated values and stable rules' 0 resolution
 check_case 'literal defaults and enum punctuation' 0 literal_values
 check_case 'literal delimiters and wildcard lists' 0 literal_splitting
@@ -167,3 +167,58 @@ check_case 'invalid boolean' 2 bad_bool
 check_case 'integer overflow' 2 overflow
 check_case 'invalid identifier' 2 setvar 2bad value
 check_case 'empty delimiter' 2 split_string '' abc dest
+
+readonly_helpers() {
+    readonly trimmed=x count=x list=x arg=x item=x remainder=x pattern=x
+    readonly join_result=x join_next=x join_sep=x preferred=x available=x remaining=x
+    [ "$(trim ' test ')" = test ] &&
+        [ "$(list_count ' a  b ')" = 2 ] &&
+        [ "$(default '' abc)" = abc ] &&
+        [ "$(join , a b)" = a,b ] &&
+        [ "$(first_in 'a b' 'b c')" = b ] &&
+        [ "$(split_and_join a,b , :)" = a:b ] &&
+        get_env_var_names '^PATH$' >/dev/null
+}
+
+# shellcheck disable=SC2317 # Mock nc and sleep for both outcomes.
+port_checks() {
+    calls=0 pauses=0 ready=2
+    nc() {
+        [ "$*" = '-z -w 1 db 5432' ] || return 1
+        calls=$((calls + 1))
+        [ "$calls" = "$ready" ]
+    }
+    sleep() { pauses=$((pauses + 1)); }
+    wait_for_port db 5432 3 || return 1
+    [ "$calls:$pauses" = 2:1 ] || return 1
+    calls=0 pauses=0 ready=4
+    wait_for_port db 5432 3 && return 1
+    [ "$calls:$pauses" = 3:2 ]
+}
+
+test_nl='
+'
+newline_file() { arg_file -v dest -f -f -c; parse_args -f "$test_script$test_nl"; }
+newline_enum() { arg_enum -v dest -f -m -o fast; parse_args -m "fast$test_nl"; }
+newline_int() { arg_int -v dest -f -n; parse_args -n "5$test_nl"; }
+newline_env() {
+    dest='' input="fast$test_nl"
+    arg_enum -v dest -e input -o fast
+    parse_args
+}
+newline_text() {
+    dest='' input="name$test_nl"
+    arg_value -v dest -e input
+    parse_args
+    [ "$dest" = "$input" ]
+}
+
+check_case 'readonly helper scratch names' 0 readonly_helpers
+check_case 'port retry success and exhaustion' 0 port_checks
+check_case 'invalid port' 2 wait_for_port db 65536 1
+check_case 'exact file path' 2 newline_file
+check_case 'exact enum' 2 newline_enum
+check_case 'exact number' 2 newline_int
+check_case 'exact environment enum' 2 newline_env
+check_case 'preserve environment text' 0 newline_text
+check_case 'explicit glob' 0 string_match 'a*' abc

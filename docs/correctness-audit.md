@@ -40,33 +40,47 @@ and BusyBox ash. The following cases exercised different paths.
    retain prior destination values. Empty values still permit fallback.
    Repeated options form a space-separated string. Avoid them for opaque
    values that may contain whitespace. Use single-line defaults and enum
-   members. Command substitutions and file reads strip trailing newlines.
+   members. The parser validates the exact CLI and environment values. File reads still strip trailing newlines.
 5. Port polling requires an nc implementation supporting `-z -w 1`. The
    attempt count is not a hard wall-clock deadline. Test the actual target
    image if relying on this helper. Address detection is best effort.
 
+## Compatibility decisions
+
+The named comparison helpers and declaration syntax remain available. This
+patch treats the documented boolean, literal string and default-value
+contracts as authoritative. Code relying on the old accidental behaviour
+needs the checks above. In particular, `-d '$HOME/files'` now passes the
+literal dollar sign. The library no longer interprets that data as code.
+Use `true` or `false` instead of relying on an arbitrary string such as
+`yes` silently behaving like false. Replace a pattern such as
+`startswith 'a*' "$name"` with `string_match 'a*' "$name"` if the star was
+intended as a wildcard. For a literal prefix keep `startswith`.
+
 ## Verification and remaining work
 
-Run `sh tests/functions`, `bash tests/functions`, `bash --posix tests/functions`,
-`busybox ash tests/functions` and `zsh --emulate sh tests/functions`.
-The 24 regression cases run alongside the original 34 checks. Use an external
-timeout when testing older versions with known non-terminating cases. Run
-`bash tests/release` for version, checksum and release-note checks.
+Run `sh tests/run-shell dash` from the repository root. Substitute `bash`,
+`bash --posix`, `busybox ash`, `zsh` or `zsh --emulate sh` for dash.
+Each run exercises 67 assertions, direct help and version output, and
+separate strict-mode processes for success and expected early termination.
+The strict test runs outside the regression harness so the harness cannot
+suppress errexit. Run `bash tests/release` for the release inputs.
 
-The local compatibility check covered those five configurations on Debian,
-including BusyBox 1.37.0. The README preview, help and version paths and
-greeter were exercised separately. Native zsh mode, actual network services,
-Alpine userland and deployed images were outside the local matrix.
+Local checks covered those six configurations on Debian, including BusyBox
+1.37.0. They included the README preview, help paths and greeter. Network
+tests substitute controlled hostname, route, nc and sleep functions. They
+exercise success and exhaustion without contacting external services.
 
-A separate check used Docker commit `d132c73a`. It extracted 155 declarations
-from 20 tools and `images/build`, supplied synthetic valid inputs, then
-checked each destination and the consumed argument count under dash, Bash,
-Bash POSIX mode and ash. All 84 combinations passed. The check did not
-execute workload commands, evaluate the consumers' dynamic defaults or
-change the vendored copy.
+A separate replay used Docker commit `d132c73a`. It extracted 157 declarations
+including the two conditional definitions in `env-localise` from 20 tools
+and `images/build`. It checked destinations and consumed counts with
+synthetic inputs under dash, Bash, Bash POSIX mode, ash and zsh in sh
+emulation. All 105 combinations passed. Docker scripts target sh. The
+replay did not run their workload commands or evaluate dynamic defaults.
+Their command substitutions for hostname and IP already run in the
+calling shell. No Docker files or vendored copies were changed.
 
-Before updating Docker, review two existing aliases. In `launch-tika`,
-`-h` selects help even though the script also declares it for host. Use
-`--host`. In `backup-borgmatic`, `-V` selects volumes. Use `--verbose` for
-logging. The patch preserves both behaviours. Resolve the aliases in the
-callers before making duplicate declarations fatal in a future release.
+Two existing aliases deserve separate review. In `launch-tika`, `-h` selects
+help even though the script also declares it for host. Use `--host`. In
+`backup-borgmatic`, `-V` selects volumes. Use `--verbose` for logging.
+The patch preserves both behaviours.
