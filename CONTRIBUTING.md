@@ -86,6 +86,11 @@ cd examples && for s in *; do ./"$s" --help > /dev/null || echo "FAIL: $s"; done
 for sh in sh dash bash zsh; do command -v "$sh" > /dev/null && "$sh" ./sh-helpers --help > /dev/null || echo "FAIL: $sh"; done
 ```
 
+If main advances after a tag is reserved, run **Auto Release** from protected
+`main` with the existing tag as `release_tag`. Recovery requires the tag's
+original commit to be on main with a successful GitHub Actions `test` check.
+It reuses the existing tag.
+
 ## Adding Functions
 
 Choose the right section (`# --- Section ---`), follow the pattern:
