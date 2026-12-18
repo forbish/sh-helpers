@@ -152,8 +152,8 @@ available system utilities. Port checks require an nc variant with
 | `le A B`                 | Less or equal (A <= B)                                                     |
 | `str_eq A B`             | String equality                                                            |
 | `str_ne A B`             | String inequality                                                          |
-| `is_true VAL`            | Matches only the literal `true`                                            |
-| `is_false VAL`           | Matches only the literal `false`                                           |
+| `is_true VAL`            | Accepts true, yes, on or 1                                                 |
+| `is_false VAL`           | Accepts false, no, off or 0                                                |
 | `is_empty STR`           | Checks if string is empty                                                  |
 | `is_non_empty STR`       | Checks if string is non-empty                                              |
 | `is_pattern STR REGEX`   | Validates string against regex                                             |
@@ -247,14 +247,15 @@ Build CLI tools with declarative argument definitions:
 - `-l MAX` - Less than or equal to (arg_int only)
 - `-o OPT` - Valid option value (arg_enum only, repeatable)
 
-`arg_bool` accepts `true/yes/on/1` and
-`false/no/off/0` from environment variables and defaults, ignoring case. It stores `true` or
-`false`. Empty inputs allow fallback. Other values exit 2. A CLI flag sets true without
-consuming a value.
+Boolean words are case-insensitive. `arg_bool` accepts `true/yes/on/1` and
+`false/no/off/0` from environment variables and defaults. It stores `true` or
+`false`. Empty inputs allow fallback. Other values exit 2 and satisfy neither
+`is_true` nor `is_false`. A CLI flag sets true without consuming a value.
 
-`is_true` and `is_false` compare only the literal lowercase words. Neither
-matches a numeric exit status. Test command success directly with `if command`
-or `command || fatal_error "Command failed"`.
+Both predicates return status 0 for a match and 1 otherwise. For example,
+`is_true orange` and `is_false orange` both return 1. Only `arg_bool` rejects
+that input with status 2. Test command success directly with `if command`
+because shell status 0 means success while boolean input 0 means false.
 
 At an option boundary, `--` stops parsing and counts towards
 `PARSE_ARGS_CONSUMED`. The first positional word also stops parsing but

@@ -80,7 +80,7 @@ bad_declaration() { arg_int -v n -z; }
 missing_scalar() { arg_value -v dest -f -n; parse_args -n; }
 missing_array() { arg_array -v dest -f -x; parse_args -x; }
 bad_enum() { arg_enum -v city -f -c -o 'New York'; parse_args -c York; }
-bad_bool() { opt=maybe; arg_bool -v enabled -f -b -e opt; parse_args; }
+bad_bool() { opt=orange; arg_bool -v enabled -f -b -e opt; parse_args; }
 overflow() { arg_int -v num -f -n -l 10; parse_args -n 9999999999999999999999999; }
 bad_range() { if is_int bad 1 10; then return 1; fi; return 0; }
 route_source() {
@@ -223,17 +223,12 @@ check_case 'exact environment enum' 2 newline_env
 check_case 'preserve environment text' 0 newline_text
 check_case 'explicit glob' 0 string_match 'a*' abc
 
-literal_booleans() {
-    is_true true || return 1
-    is_false false || return 1
-    is_true false && return 1
-    is_false true && return 1
-    # Raw exit statuses must not acquire boolean meaning outside arg_bool.
-    for raw in 0 1 2 TRUE FALSE yes no on off; do
-        is_true "$raw" && return 1
-        is_false "$raw" && return 1
-    done
-    return 0
+# Assert exact statuses. A parser error (2) must never pass as a non-match (1).
+predicate_statuses() {
+    true_rc=0 false_rc=0
+    is_true "$1" || true_rc=$?
+    is_false "$1" || false_rc=$?
+    [ "$true_rc" = "$2" ] && [ "$false_rc" = "$3" ]
 }
 
 boolean_inputs() {
@@ -241,13 +236,15 @@ boolean_inputs() {
     arg_bool -v enabled -f --enabled -e BOOL_INPUT -d Off
     for BOOL_INPUT in true TRUE tRuE Yes YES yes ON on On 1; do
         enabled=''
+        predicate_statuses "$BOOL_INPUT" 0 1 || return 1
         parse_args
-        is_true "$enabled" || return 1
+        [ "$enabled" = true ] || return 1
     done
     for BOOL_INPUT in false FALSE fAlSe NO no No OFF off Off 0; do
         enabled=''
+        predicate_statuses "$BOOL_INPUT" 1 0 || return 1
         parse_args
-        is_false "$enabled" || return 1
+        [ "$enabled" = false ] || return 1
     done
     enabled=''
     parse_args --enabled
@@ -259,9 +256,8 @@ boolean_fallback() {
     arg_bool -v enabled -f --enabled -e BOOL_INPUT -d YeS
     parse_args
     [ "$enabled" = true ] || return 1
-    for unknown in '' maybe 2 ' true'; do
-        is_true "$unknown" && return 1
-        is_false "$unknown" && return 1
+    for unknown in '' orange maybe 2 ' true'; do
+        predicate_statuses "$unknown" 1 1 || return 1
     done
     return 0
 }
@@ -275,7 +271,7 @@ forward_args() {
         [ "$2" = -V ] && [ "$3" = 'two words' ] && [ -z "$4" ] && [ "$5" = -- ]
 }
 
-check_case 'literal boolean predicates preserve v1.0.0 semantics' 0 literal_booleans
 check_case 'canonical booleans and flag precedence' 0 boolean_inputs
 check_case 'empty boolean fallback and unknown predicates' 0 boolean_fallback
 check_case 'stop parsing at -- and forward exact arguments' 0 forward_args
+check_case 'non-boolean input matches neither predicate' 0 predicate_statuses orange 1 1
