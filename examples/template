@@ -3,7 +3,7 @@ set -e
 
 # Source sh-helpers
 # shellcheck source=sh-helpers
-. /path/to/sh-helpers
+. "$(dirname "$0")/../sh-helpers"
 
 # Metadata
 tool_name="examples/template"
@@ -47,7 +47,7 @@ Options:
 		Show version information
 
 Examples:
-	your-tool --option value
+	your-tool --option-flag value
 	TEMPLATE_OPTION=value your-tool
 EOF
 

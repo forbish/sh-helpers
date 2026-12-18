@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+# shellcheck source=sh-helpers
+. ../sh-helpers
+# Resolve the script basename until the caller supplies its own metadata.
+unset tool_name
+[ "$(script_name)" = forbish/strict ] || exit 3
+tool_name=custom
+[ "$(script_name)" = custom ] || exit 3
+result='' checked=''
+arg_value -v result -f --name -r
+arg_file -v checked -f --file -c
+parse_args --name ok --file "$0" -- tail
+[ "${result}:${checked}:$PARSE_ARGS_CONSUMED" = "ok:${0}:5" ] || exit 3
+case "$1" in
+    success) exit 0 ;;
+    failure)
+        is_int invalid
+        exit 3
+        ;;
+esac

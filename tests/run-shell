@@ -1,0 +1,11 @@
+#!/bin/sh
+# Pass a shell and optional mode flags. Each invocation starts a fresh shell.
+set -eu
+cd "$(dirname "$0")"
+"$@" ./functions
+"$@" ../sh-helpers --help | grep -q 'Argument builder'
+"$@" ../sh-helpers --version | grep -q '^forbish/sh-helpers v'
+"$@" ./strict success
+rc=0
+"$@" ./strict failure || rc=$?
+[ "$rc" -eq 1 ] || { echo "Expected errexit status 1, got $rc" >&2; exit 1; }

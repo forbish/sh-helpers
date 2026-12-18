@@ -5,6 +5,27 @@ All notable changes to sh-helpers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+
+- Normalise boolean words case-insensitively, including yes/no, on/off and 1/0. Review previously ignored truthy settings before upgrading.
+  Replace checks such as `is_false "$?"` with a direct command test.
+  Both predicates return 1 for unrecognised values.
+- Support native zsh and sh emulation without changing caller options.
+- Validate the exact stored CLI and environment values, including trailing newlines.
+- Protect caller variables and help text during sourcing, parsing and helper calls.
+- Reject missing option values, invalid declarations, overflowing integers,
+  partial enum matches and invalid boolean values. Preserve comparison helpers.
+- Treat defaults as data, avoid logging defaults and exported values, and
+  validate variable names before indirect access.
+- Correct literal delimiter and substring handling, assignment of trailing
+  newlines, retry timing, route parsing and port checks.
+
+When upgrading, use `-d "$HOME/files"` for expansion by the calling shell.
+Single-quoted defaults stay literal. Use `string_match` for wildcard patterns.
+Check settings such as `INSECURE=1` that previously evaluated as false.
+
 ## [1.0.0] - 2025-10-28
 
 ### Added

@@ -110,7 +110,7 @@ echo "$shell_matrix" | while IFS=' ' read -r image shell_path shell_name; do
         -v "$repo_root:/sh-helpers:ro" \
         -w /sh-helpers/tests \
         "$image" \
-        "$shell_path" ./functions 2>&1); then
+        /bin/sh ./run-shell "$shell_path" 2>&1); then
         printf "PASS ✓\n"
         passed=$((passed + 1))
         is_true "$verbose" && echo "$test_output" | sed 's/^/  /'

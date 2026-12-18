@@ -25,7 +25,17 @@ jobs:
         run: bash tests/release
 
       - name: Run function tests
-        run: tests/functions
+        run: sh tests/run-shell sh
+
+      - name: Test Bash POSIX mode and both zsh modes
+        run: |
+          if ! command -v zsh; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends zsh
+          fi
+          sh tests/run-shell bash --posix
+          sh tests/run-shell zsh --emulate sh
+          sh tests/run-shell zsh
 
       - name: Run compatibility tests
         run: tests/compatible
