@@ -15,5 +15,6 @@
   "enabled": true,
   "addLabels": [
     "dependencies"
-  ]
+  ],
+  "packageRules": []
 }
