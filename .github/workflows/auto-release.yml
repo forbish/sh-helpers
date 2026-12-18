@@ -81,6 +81,11 @@ jobs:
             exit 0
           fi
 
+          # Older recovery tags predate the shared gate and retain the exact test check above.
+          if [[ -z "$RECOVERY_TAG" || -f scripts/release-gate.py ]]; then
+            python3 scripts/release-gate.py --tag "$tag" --profile source \
+              --repository "$GITHUB_REPOSITORY" --sha "$source_sha" --checks '["test"]'
+          fi
           bash tools/prepare-release "$version"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             if [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$source_sha" ]]; then

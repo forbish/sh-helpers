@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/forbish/contractor/main/schemas/contractor.schema.json",
+  "vendors": [
+    {
+      "files": [
+        {
+          "source": "release/release-gate.py",
+          "target": "scripts/release-gate.py",
+          "digest": "sha256:684f482063147978fbdb9f3e73fde4dc1f63ca0f9af36cf9a3446076320a1628",
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/db87328e16f092eccae9ea05251adc77714c9693/release/release-gate.py"
+        },
+        {
+          "source": "tools/release-changelog.py",
+          "target": "scripts/release-changelog.py",
+          "digest": "sha256:602dd55705aec1d16f89b05f96471384fb0ba32e188af454b5a52316bacca0bb",
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/db87328e16f092eccae9ea05251adc77714c9693/tools/release-changelog.py"
+        }
+      ],
+      "currentDigest": "db87328e16f092eccae9ea05251adc77714c9693",
+      "versioning": "git",
+      "datasource": "git-refs",
+      "fetch": {
+        "repo": "forbish/repo-template",
+        "type": "github-ref-files"
+      },
+      "depName": "forbish/repo-template-release-contract",
+      "id": "release-contract",
+      "packageName": "https://github.com/forbish/repo-template",
+      "currentValue": "library",
+      "trackUpdates": false
+    }
+  ]
+}
