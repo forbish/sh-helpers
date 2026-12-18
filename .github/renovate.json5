@@ -16,5 +16,54 @@
   "addLabels": [
     "dependencies"
   ],
-  "packageRules": []
+  "packageRules": [
+    {
+      "description": "Merge compatible checkout updates in read-only tests after protected CI",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/run-tests.yml"
+      ],
+      "matchPackageNames": [
+        "actions/checkout"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automergeType": "pr",
+      "automerge": true,
+      "groupName": null,
+      "matchDepTypes": [
+        "action"
+      ],
+      "additionalBranchPrefix": "ci-"
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Review release automation and example images separately",
+      "matchFileNames": [
+        ".github/workflows/auto-release.yml",
+        "examples/Dockerfile*"
+      ],
+      "automerge": false,
+      "platformAutomerge": false,
+      "groupName": null
+    }
+  ],
+  "platformAutomerge": false,
+  "ignoreTests": false,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "minimumReleaseAge": "0 days",
+    "schedule": [
+      "at any time"
+    ]
+  }
 }
