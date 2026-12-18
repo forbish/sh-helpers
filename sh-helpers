@@ -124,19 +124,9 @@ le() { [ "$1" -le "$2" ] 2> /dev/null; }
 str_eq() { [ "$1" = "$2" ]; }
 str_ne() { [ "$1" != "$2" ]; }
 
-# Unknown and empty values satisfy neither predicate.
-is_true() {
-    case "${1:-}" in
-        1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss] | [Oo][Nn]) return 0 ;;
-        *) return 1 ;;
-    esac
-}
-is_false() {
-    case "${1:-}" in
-        0 | [Ff][Aa][Ll][Ss][Ee] | [Nn][Oo] | [Oo][Ff][Ff]) return 0 ;;
-        *) return 1 ;;
-    esac
-}
+# Keep literal comparisons separate from CLI input normalisation.
+is_false() { [ "${1:-}" = "false" ]; }
+is_true() { [ "${1:-}" = "true" ]; }
 
 # string emptiness checks
 is_empty() { [ -z "$1" ]; }
@@ -352,7 +342,7 @@ Comparisons & Validation:
     is_int                      Checks a non-negative integer and optional range
     eq, ne, gt, lt, ge, le      Numeric comparison operators
     str_eq, str_ne              String equality/inequality checks
-    is_true, is_false           Recognise true/false, yes/no, on/off and 1/0
+    is_true, is_false           Match literal lowercase true and false
     is_empty, is_non_empty      String emptiness checks
     is_pattern                  Validates string against regex pattern
     charset                     Returns common character sets for validation
@@ -664,13 +654,11 @@ _validate_arg_value() {
             fi
             ;;
         bool)
-            if is_true "$1"; then
-                setvar "$_shh_var" true
-            elif is_false "$1"; then
-                setvar "$_shh_var" false
-            else
-                fatal_arg "$_shh_label expects true/false, yes/no, on/off or 1/0"
-            fi
+            case "$1" in
+                1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss] | [Oo][Nn]) setvar "$_shh_var" true ;;
+                0 | [Ff][Aa][Ll][Ss][Ee] | [Nn][Oo] | [Oo][Ff][Ff]) setvar "$_shh_var" false ;;
+                *) fatal_arg "$_shh_label expects true/false, yes/no, on/off or 1/0" ;;
+            esac
             ;;
         enum)
             case "$1" in *'
