@@ -55,6 +55,19 @@
       "automerge": false,
       "platformAutomerge": false,
       "groupName": null
+    },
+    {
+      "description": "Merge Alpine patches after the production greeter passes protected CI",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["examples/Dockerfile.production"],
+      "matchDepTypes": ["final"],
+      "matchPackageNames": ["alpine"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": null,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "automerge": true
     }
   ],
   "platformAutomerge": false,
