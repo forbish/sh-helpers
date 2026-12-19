@@ -20,6 +20,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Include the base parent of the pull request merge commit.
+          fetch-depth: 2
+
+      - name: Smoke test the production example
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- examples/Dockerfile.production examples/greeter .github/workflows/run-tests.yml)
+          if [ -z "$changed" ]; then
+            echo "Production example and smoke test unchanged"
+            exit 0
+          fi
+
+          docker build --pull -f examples/Dockerfile.production -t greeter-test examples
+          output=$(docker run --rm --network none greeter-test CI)
+          printf '%s\n' "$output" | grep -Fx 'Hello, CI!'
 
       - name: Verify release inputs
         run: |
