@@ -82,8 +82,12 @@ jobs:
           fi
 
           # Older recovery tags predate the shared gate and retain the exact test check above.
-          if [[ -z "$RECOVERY_TAG" || -f scripts/release-gate.py ]]; then
-            python3 scripts/release-gate.py --tag "$tag" --profile source \
+          gate=.github/scripts/release-gate.py
+          if [[ -n "$RECOVERY_TAG" && ! -f "$gate" && -f scripts/release-gate.py ]]; then
+            gate=scripts/release-gate.py
+          fi
+          if [[ -z "$RECOVERY_TAG" || -f "$gate" ]]; then
+            python3 "$gate" --tag "$tag" --profile source \
               --repository "$GITHUB_REPOSITORY" --sha "$source_sha" --checks '["test"]'
           fi
           bash tools/prepare-release "$version"
