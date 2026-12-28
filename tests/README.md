@@ -1,19 +1,13 @@
-# sh-helpers Test Suite
+# Testing sh-helpers
 
-## Scripts
+Run `sh tests/run-shell sh` from the repository root for a quick check.
+See the [developer guide](../DEVELOPERS.md#test-from-the-repository-root)
+for the full shell matrix and production image smoke test.
 
-- **functions** - Tests all sh-helpers functions
-- **compatible** - Cross-shell compatibility testing via Docker
-
-## Usage
-
-```bash
-# Quick test in current shell
-./tests/functions
-
-# Shell compatibility tests (requires Docker)
-./tests/compatible
-```
-
-Both scripts exit with code `0` on success, `1` on failure (CI/CD ready).
+| File | Coverage |
+| --- | --- |
+| [functions](functions) | Function behaviour and the [regressions](regressions) it sources |
+| [run-shell](run-shell) | Function suite, help, version and [strict mode](strict) under the selected shell |
+| [compatible](compatible) | Alpine and Debian shells in Docker |
+| [release](release) | Release preparation, checksum and rejection of stale README links |
 
