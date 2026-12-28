@@ -21,7 +21,7 @@ Functions that assign a caller's destination must run in the current shell.
 Validate the destination, reserve function-specific `_shh_` names for scratch
 variables and test collisions with caller variables. Preserve intentional
 outputs such as `PARSE_ARGS_CONSUMED`. See the
-[calling conventions](README.md#conventions-for-maintained-scripts).
+[calling conventions](site/compatibility.md#conventions-for-maintained-scripts).
 
 Keep zsh-specific options inside a guarded subshell. Explain portability
 workarounds and narrowly scoped ShellCheck exceptions where they occur.
@@ -66,3 +66,17 @@ If `main` advances after tag reservation, run **Auto Release** from protected
 `main` with the existing tag as `release_tag`. Recovery reuses that tag and
 requires its original commit on `main` with a successful GitHub Actions
 `test` check. Never move the tag to a newer commit.
+
+## Documentation portal
+
+From `site/` with Node.js 24, run `npm ci --ignore-scripts`, then
+`npm run build` and `npm run preview`. Open
+[the local preview](http://127.0.0.1:4173/sh-helpers/). Use `npm run dev`
+while editing. The installation example comes from the README's
+`install` region so the release check covers both copies.
+
+The [documentation workflow](.github/workflows/pages.yml) builds proposed
+changes without deploying them. To publish after review, configure GitHub
+Pages to use GitHub Actions, set the repository variable `SHH_PAGES_ENABLED`
+to `true` and run **Documentation** from `main`. Verify the live site before
+replacing the README's relative guide links with Pages URLs.

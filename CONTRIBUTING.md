@@ -15,9 +15,8 @@ helper would centralise.
 
 - Add a regression case that reproduces the bug or demonstrates the new behaviour.
 - Follow the [developer guide](DEVELOPERS.md) and report which shells you tested.
-- Update the [function reference](README.md#function-reference) and changelog
+- Update the [function reference](site/reference.md) and changelog
   for user-visible changes. Include a working example for new functionality.
 - Explain how callers should migrate if compatibility changes.
 
 Contributions are licensed under the [MIT licence](LICENSE).
-

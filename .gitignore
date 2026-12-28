@@ -27,3 +27,8 @@ build/
 
 # Logs
 *.log
+
+# Documentation portal
+/site/node_modules/
+/site/.vitepress/cache/
+/site/.vitepress/public/
