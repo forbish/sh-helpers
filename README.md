@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" width="128" alt="">
+</p>
+
 # sh-helpers
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -297,7 +301,8 @@ Check for overlaps before combining libraries. Sourcing order determines which d
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Requirements: POSIX compliance, no external dependencies, documentation updates, backwards compatibility.
+See [Contributing](CONTRIBUTING.md) to report a problem or propose a change.
+The [developer guide](DEVELOPERS.md) covers shell compatibility, tests and releases.
 
 ## License
 
