@@ -4,6 +4,6 @@
     "editorconfig.editorconfig", // EditorConfig support
     "lumirelle.shell-format-rev", // shfmt formatter (fixed fork)
     "timonwong.shellcheck", // ShellCheck linter
-    "yzhang.markdown-all-in-one", // Markdown editing
+    "yzhang.markdown-all-in-one" // Markdown editing
   ]
 }

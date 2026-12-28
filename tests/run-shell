@@ -8,4 +8,6 @@ cd "$(dirname "$0")"
 "$@" ./strict success
 rc=0
 "$@" ./strict failure || rc=$?
-[ "$rc" -eq 1 ] || { echo "Expected errexit status 1, got $rc" >&2; exit 1; }
+[ "$rc" -eq 1 ] || {
+    echo "Expected errexit status 1, got $rc" >&2; exit 1
+}

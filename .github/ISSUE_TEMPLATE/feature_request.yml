@@ -1,7 +1,7 @@
 name: Feature Request
 description: Suggest a new function or enhancement for sh-helpers
 title: "[Feature]: "
-labels: ["enhancement"]
+labels: [enhancement]
 body:
   - type: markdown
     attributes:
@@ -13,7 +13,7 @@ body:
     attributes:
       label: Problem / Use Case
       description: What problem would this feature solve? What's the use case?
-      placeholder: "I frequently need to validate email addresses in my scripts but there's no helper for that..."
+      placeholder: I frequently need to validate email addresses in my scripts but there's no helper for that...
     validations:
       required: true
 
@@ -34,14 +34,14 @@ body:
     attributes:
       label: Alternatives Considered
       description: Have you considered any alternative solutions or workarounds?
-      placeholder: "I could use regex with grep, but a helper function would be cleaner"
+      placeholder: I could use regex with grep, but a helper function would be cleaner
 
   - type: textarea
     id: implementation
     attributes:
       label: Implementation Ideas
       description: (Optional) Do you have ideas on how this could be implemented?
-      placeholder: "Could use a regex pattern check like is_pattern..."
+      placeholder: Could use a regex pattern check like is_pattern...
       render: bash
 
   - type: checkboxes

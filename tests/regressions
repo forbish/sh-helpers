@@ -8,8 +8,7 @@ check_case() {
     case_status=0
     (
         set +e
-        # Each test intentionally resets state inside this subshell.
-        # shellcheck disable=SC2030
+        # shellcheck disable=SC2030 # Each case resets parser state only inside its subshell.
         arg_rules='' debug=false verbose=false
         "$@"
     ) || case_status=$?
@@ -77,16 +76,34 @@ assignment() {
 }
 
 bad_declaration() { arg_int -v n -z; }
-missing_scalar() { arg_value -v dest -f -n; parse_args -n; }
-missing_array() { arg_array -v dest -f -x; parse_args -x; }
-bad_enum() { arg_enum -v city -f -c -o 'New York'; parse_args -c York; }
-bad_bool() { opt=orange; arg_bool -v enabled -f -b -e opt; parse_args; }
-overflow() { arg_int -v num -f -n -l 10; parse_args -n 9999999999999999999999999; }
-bad_range() { if is_int bad 1 10; then return 1; fi; return 0; }
+missing_scalar() {
+    arg_value -v dest -f -n
+    parse_args -n
+}
+missing_array() {
+    arg_array -v dest -f -x
+    parse_args -x
+}
+bad_enum() {
+    arg_enum -v city -f -c -o 'New York'
+    parse_args -c York
+}
+bad_bool() {
+    opt=orange
+    arg_bool -v enabled -f -b -e opt
+    parse_args
+}
+overflow() {
+    arg_int -v num -f -n -l 10
+    parse_args -n 9999999999999999999999999
+}
+bad_range() {
+    if is_int bad 1 10; then return 1; fi; return 0
+}
 route_source() {
-    # shellcheck disable=SC2317 # Called indirectly by get_ip.
+    # shellcheck disable=SC2317,SC2329 # get_ip probes this hostname stub.
     hostname() { echo 127.0.0.1; }
-    # shellcheck disable=SC2317
+    # shellcheck disable=SC2317,SC2329 # get_ip calls this route stub after the loopback result.
     ip() { echo '1.1.1.1 dev eth0 src 10.0.0.2 uid 1000'; }
     [ "$(get_ip)" = 10.0.0.2 ]
 }
@@ -103,7 +120,7 @@ source_state() {
     [ "$context:$line:$help_doc:$dest" = caller:caller:caller:ok ]
 }
 
-# shellcheck disable=SC2317 # Callbacks invoked indirectly by retry.
+# shellcheck disable=SC2317,SC2329 # retry invokes try_again and sleep indirectly.
 retry_state() {
     tries=0 sleeps=0
     sleep() { sleeps=$((sleeps + 1)); }
@@ -133,9 +150,16 @@ literal_strings() {
     [ "$(default '' -1 5)" = -1 ] && [ "$(join , '' b '')" = ',b,' ]
 }
 
-missing_required() { dest=''; arg_value -v dest -f -n -r; parse_args; }
+missing_required() {
+    dest=''
+    arg_value -v dest -f -n -r
+    parse_args
+}
 invalid_range() { arg_int -v num -f -n -g 3 -l 2; }
-invalid_file() { arg_file -v dest -f -f -c; parse_args -f /dev/null; }
+invalid_file() {
+    arg_file -v dest -f -f -c
+    parse_args -f /dev/null
+}
 readonly_state() {
     readonly type=keep env=keep flags=keep var=keep result=keep
     arg_int -v dest -f -n -g 1 -l 5
@@ -177,10 +201,10 @@ readonly_helpers() {
         [ "$(join , a b)" = a,b ] &&
         [ "$(first_in 'a b' 'b c')" = b ] &&
         [ "$(split_and_join a,b , :)" = a:b ] &&
-        get_env_var_names '^PATH$' >/dev/null
+        get_env_var_names '^PATH$' > /dev/null
 }
 
-# shellcheck disable=SC2317 # Mock nc and sleep for both outcomes.
+# shellcheck disable=SC2317,SC2329 # wait_for_port invokes the nc and sleep stubs.
 port_checks() {
     calls=0 pauses=0 ready=2
     nc() {
@@ -198,9 +222,18 @@ port_checks() {
 
 test_nl='
 '
-newline_file() { arg_file -v dest -f -f -c; parse_args -f "$test_script$test_nl"; }
-newline_enum() { arg_enum -v dest -f -m -o fast; parse_args -m "fast$test_nl"; }
-newline_int() { arg_int -v dest -f -n; parse_args -n "5$test_nl"; }
+newline_file() {
+    arg_file -v dest -f -f -c
+    parse_args -f "$test_script$test_nl"
+}
+newline_enum() {
+    arg_enum -v dest -f -m -o fast
+    parse_args -m "fast$test_nl"
+}
+newline_int() {
+    arg_int -v dest -f -n
+    parse_args -n "5$test_nl"
+}
 newline_env() {
     dest='' input="fast$test_nl"
     arg_enum -v dest -e input -o fast

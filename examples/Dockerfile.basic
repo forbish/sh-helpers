@@ -1,6 +1,8 @@
 # Basic example - for local testing and getting started quickly
 # For production deployments, see Dockerfile.production
-FROM alpine:latest
+FROM alpine:3.25.1
+# checkov:skip=CKV_DOCKER_2:greeter exits after one invocation and has no service to probe.
+WORKDIR /usr/local/bin
 
 # Copy your script
 COPY greeter /usr/local/bin/greeter
@@ -9,8 +11,8 @@ COPY greeter /usr/local/bin/greeter
 RUN wget -qO /usr/local/bin/sh-helpers https://raw.githubusercontent.com/forbish/sh-helpers/main/sh-helpers && \
     # Make both scripts executable
     chmod +x sh-helpers greeter && \
-    # Adjust script's sourcing from repo structure to PATH
-    sed -i 's|"\$(dirname "\$0")/../sh-helpers"|sh-helpers|g' greeter
+    # Source the installed library by its absolute path
+    sed -i 's|^[.] .*sh-helpers.*|. /usr/local/bin/sh-helpers|' greeter
 
+USER 65534:65534
 ENTRYPOINT ["greeter"]
-

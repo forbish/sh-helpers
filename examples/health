@@ -95,7 +95,7 @@ else
 fi
 
 # Function to perform health check
-# shellcheck disable=SC2329 # Function is called by retry helper (passed as argument)
+# shellcheck disable=SC2317,SC2329 # retry invokes check_health by name.
 check_health() {
     case "$http_client" in
         curl)

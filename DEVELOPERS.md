@@ -27,6 +27,17 @@ outputs such as `PARSE_ARGS_CONSUMED`. See the
 Keep zsh-specific options inside a guarded subshell. Explain portability
 workarounds and narrowly scoped ShellCheck exceptions where they occur.
 
+## Lint from the repository root
+
+Run `trunk check --all --no-fix` with Node.js and npm on your PATH.
+The four JavaScript tools use pinned npm packages to avoid a Git Bash
+installer failure on Windows. ShellCheck reads the shebang of each file.
+Keep exceptions on the affected command with the reason after the code.
+
+Contractor verifies the exact contents of both release scripts under
+`.github/scripts/`. Propose formatting changes in `repo-template` and
+refresh the pins through Contractor. Security linting still runs here.
+
 ## Test from the repository root
 
 ```sh

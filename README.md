@@ -1,6 +1,8 @@
+<!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
   <img src="assets/social-preview.png" height="320" alt="A terminal with the sh-helpers prompt">
 </p>
+<!-- markdownlint-enable MD033 MD041 -->
 
 # sh-helpers
 
