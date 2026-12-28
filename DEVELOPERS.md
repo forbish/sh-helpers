@@ -79,5 +79,4 @@ while editing. The installation example comes from the README's
 The [documentation workflow](.github/workflows/pages.yml) builds proposed
 changes without deploying them. To publish after review, configure GitHub
 Pages to use GitHub Actions, set the repository variable `SHH_PAGES_ENABLED`
-to `true` and run **Documentation** from `main`. Verify the live site before
-replacing the README's relative guide links with Pages URLs.
+to `true` and run **Documentation** from `main`. Verify the [live portal](https://forbish.github.io/sh-helpers/) after deployment.

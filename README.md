@@ -11,7 +11,7 @@
 Write maintained shell scripts with consistent flags, help, logging and
 validation. Source one file from POSIX `sh`, Bash or zsh.
 
-**[Quick start](site/guide.md)** · [Argument parsing](site/arguments.md) · [Function reference](site/reference.md) · [Examples](examples/README.md)
+**[Documentation](https://forbish.github.io/sh-helpers/)** · [Quick start](https://forbish.github.io/sh-helpers/guide.html) · [Argument parsing](https://forbish.github.io/sh-helpers/arguments.html) · [Function reference](https://forbish.github.io/sh-helpers/reference.html) · [Examples](https://forbish.github.io/sh-helpers/examples.html)
 
 ## Installation
 
@@ -28,7 +28,7 @@ sha256sum -c sh-helpers.sha256
 
 <!-- #endregion install -->
 
-For automatic updates, [pin the library with Contractor](site/guide.md#installation).
+For automatic updates, [pin the library with Contractor](https://forbish.github.io/sh-helpers/guide.html#installation).
 
 ## One option, three ways to set it
 
@@ -46,4 +46,4 @@ Save this as `listen` beside the library. Try `PORT=9000 sh listen -p 3000`.
 The flag wins. Without it, the script uses `PORT` or falls back to `8080`.
 Out-of-range values exit with status 2.
 
-[Shell compatibility](site/compatibility.md) · [Contributing](CONTRIBUTING.md) · [Developer guide](DEVELOPERS.md) · [MIT licence](LICENSE)
+[Shell compatibility](https://forbish.github.io/sh-helpers/compatibility.html) · [Contributing](CONTRIBUTING.md) · [Developer guide](DEVELOPERS.md) · [MIT licence](LICENSE)
