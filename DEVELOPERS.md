@@ -7,13 +7,14 @@ Use POSIX shell syntax and standard utilities in the core library. Avoid
 such as `nc` and document what happens when they are missing.
 
 Use a subshell for helpers that only print a value or return a status.
-Use ordinary descriptive names inside it. For example, this function
+Subshells inherit readonly variables. Reserve function-specific `_shh_` names
+for scratch variables even there. This example
 leaves the caller's `value` untouched.
 
 ```sh
 has_value() (
-    value=${1-}
-    [ -n "$value" ]
+    _shh_has_value_input=${1-}
+    [ -n "$_shh_has_value_input" ]
 )
 ```
 

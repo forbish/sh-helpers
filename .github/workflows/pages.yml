@@ -34,13 +34,13 @@ jobs:
       - run: npm ci --ignore-scripts && npm run build
         working-directory: site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.ref == 'refs/heads/main' && vars.SHH_PAGES_ENABLED == 'true'
+        if: github.ref == 'refs/heads/main' && github.ref_protected && vars.SHH_PAGES_ENABLED == 'true'
         with:
           path: site/.vitepress/dist
           retention-days: 1
 
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.SHH_PAGES_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && github.ref_protected && vars.SHH_PAGES_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
