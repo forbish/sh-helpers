@@ -31,11 +31,11 @@ parse_args "$@"
 printf 'Listening on port %s\n' "$port"
 ```
 
-| Run | Selected port |
-| --- | --- |
-| `sh listen` | 8080 |
-| `PORT=9000 sh listen` | 9000 |
-| `PORT=9000 sh listen -p 3000` | 3000 |
+| Run                           | Selected port |
+| ----------------------------- | ------------- |
+| `sh listen`                   | 8080          |
+| `PORT=9000 sh listen`         | 9000          |
+| `PORT=9000 sh listen -p 3000` | 3000          |
 
 ## Wrap a command
 

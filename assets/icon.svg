@@ -1,18 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>sh-helpers</title>
   <defs>
-    <linearGradient id="edge" x2="100%" y2="60%">
+    <linearGradient id="a" x2="100%" y2="60%">
       <stop stop-color="#70ff71"/>
       <stop offset="1" stop-color="#19caff"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="12" width="120" height="104" rx="19" fill="#031620" stroke="url(#edge)" stroke-width="6"/>
-  <path d="M7 42V31a16 16 0 0 1 16-16h82a16 16 0 0 1 16 16v11Z" fill="#10384d"/>
+  <rect width="120" height="104" x="4" y="12" fill="#031620" stroke="url(#a)" stroke-width="6" rx="19"/>
+  <path fill="#10384d" d="M7 42V31a16 16 0 0 1 16-16h82a16 16 0 0 1 16 16v11Z"/>
   <circle cx="24" cy="29" r="5" fill="#ff705d"/>
   <circle cx="41" cy="29" r="5" fill="#ffe332"/>
   <circle cx="58" cy="29" r="5" fill="#28f68c"/>
-  <g fill="none" stroke="#76ff77" stroke-width="8" stroke-linecap="round">
-    <path d="M58 61C50 54 28 56 28 67s30 5 30 18-23 13-31 6M43 51v51"/>
-    <path d="M74 96h26"/>
-  </g>
+  <path fill="none" stroke="#76ff77" stroke-linecap="round" stroke-width="8" d="M58 61c-8-7-30-5-30 6s30 5 30 18-23 13-31 6m16-40v51m31-6h26"/>
 </svg>

@@ -32,12 +32,12 @@ Check settings such as `INSECURE=1` that previously evaluated as false.
 
 - Initial public release as standalone repository
 - 70+ POSIX-compliant utility functions:
-    - Argument parsing framework (`arg_*` and `parse_args()`)
-    - Logging and error handling
-    - String operations and validation
-    - List and array operations
-    - Variable management
-    - File and network helpers
+  - Argument parsing framework (`arg_*` and `parse_args()`)
+  - Logging and error handling
+  - String operations and validation
+  - List and array operations
+  - Variable management
+  - File and network helpers
 - Idempotent sourcing guard
 - Automatic flags for parse_args: `--help/-h`, `--version/-v`, `--debug/-D`, `--verbose/-V`
 - Example scripts (greeter, health, template)
@@ -47,4 +47,3 @@ Check settings such as `INSECURE=1` that previously evaluated as false.
 - Comprehensive documentation
 
 [1.0.0]: https://github.com/forbish/sh-helpers/releases/tag/v1.0.0
-

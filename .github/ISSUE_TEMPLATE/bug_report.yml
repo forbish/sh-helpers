@@ -1,7 +1,7 @@
 name: Bug Report
 description: Report a bug or unexpected behavior in sh-helpers
 title: "[Bug]: "
-labels: ["bug"]
+labels: [bug]
 body:
   - type: markdown
     attributes:
@@ -13,7 +13,7 @@ body:
     attributes:
       label: sh-helpers Version
       description: What version of sh-helpers are you using? Run `./sh-helpers --version`
-      placeholder: "1.2.0"
+      placeholder: 1.2.0
     validations:
       required: true
 
@@ -22,7 +22,7 @@ body:
     attributes:
       label: Shell
       description: What shell are you using? Run `echo $SHELL` or `sh --version`
-      placeholder: "/bin/sh (dash 0.5.11)"
+      placeholder: /bin/sh (dash 0.5.11)
     validations:
       required: true
 
@@ -31,7 +31,7 @@ body:
     attributes:
       label: Operating System
       description: What OS are you running? Run `uname -a`
-      placeholder: "Linux debian 5.10.0-21-amd64"
+      placeholder: Linux debian 5.10.0-21-amd64
     validations:
       required: true
 
@@ -40,7 +40,7 @@ body:
     attributes:
       label: Bug Description
       description: A clear description of what the bug is
-      placeholder: "When I call is_int with a negative number..."
+      placeholder: When I call is_int with a negative number...
     validations:
       required: true
 
@@ -62,7 +62,7 @@ body:
     attributes:
       label: Expected Behavior
       description: What did you expect to happen?
-      placeholder: "is_int should return true for negative integers"
+      placeholder: is_int should return true for negative integers
     validations:
       required: true
 
@@ -71,7 +71,7 @@ body:
     attributes:
       label: Actual Behavior
       description: What actually happened?
-      placeholder: "is_int returns false for negative integers"
+      placeholder: is_int returns false for negative integers
     validations:
       required: true
 
@@ -80,4 +80,4 @@ body:
     attributes:
       label: Additional Context
       description: Any other context, screenshots, or logs
-      placeholder: "This works in bash but fails in dash"
+      placeholder: This works in bash but fails in dash

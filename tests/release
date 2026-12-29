@@ -12,6 +12,6 @@ bash "$root/tools/prepare-release" "${current#v}"
 sha256sum --check sh-helpers.sha256
 grep -F '## Changes' release-notes.md
 if bash "$root/tools/prepare-release" 9.9.9; then
-  echo 'A release with stale README downloads must fail' >&2
-  exit 1
+    echo 'A release with stale README downloads must fail' >&2
+    exit 1
 fi
