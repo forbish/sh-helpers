@@ -37,6 +37,9 @@ runtimes:
     - python@3.14.4
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
+  files:
+    - name: portal-vue
+      extensions: [vue]
   ignore:
     # Contractor verifies these exact upstream bytes. Keep security checks active.
     - linters: [black, isort]
@@ -68,7 +71,16 @@ lint:
           success_codes: [0, 1]
           batch: true
     - name: prettier-local
-      files: [yaml, markdown, json, javascript, prettier_supported_configs]
+      files:
+        [
+          yaml,
+          markdown,
+          json,
+          javascript,
+          css,
+          portal-vue,
+          prettier_supported_configs,
+        ]
       environment:
         - name: PATH
           list: ["${env.PATH}"]
