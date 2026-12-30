@@ -81,7 +81,7 @@ requires its original commit on `main` with a successful GitHub Actions
 
 ## Documentation portal
 
-From `site/` with Node.js 24, run `npm ci --ignore-scripts`, then
+From `site/` with Node.js 26, run `npm ci --ignore-scripts`, then
 `npm run build` and `npm run preview`. Open
 [the local preview](http://127.0.0.1:4173/sh-helpers/). Use `npm run dev`
 while editing. The installation example comes from the README's
