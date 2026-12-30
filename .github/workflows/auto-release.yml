@@ -165,3 +165,19 @@ jobs:
           gh release upload "$RELEASE_TAG" sh-helpers sh-helpers.sha256 --clobber
           verify_release_source
           gh release edit "$RELEASE_TAG" --draft=false
+      - name: Verify public release assets
+        if: steps.version.outputs.tag != ''
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Check the anonymous download path even when recovering an older tag.
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
+          readback=$(mktemp -d)
+          trap 'rm -r -- "$readback"' EXIT
+          for asset in sh-helpers sh-helpers.sha256; do
+            curl -qfsSL --proto '=https' --retry 3 --retry-all-errors --max-time 30 \
+              "$base/$asset" -o "$readback/$asset"
+            cmp "$asset" "$readback/$asset"
+          done
+          (cd "$readback" && sha256sum --check sh-helpers.sha256)
