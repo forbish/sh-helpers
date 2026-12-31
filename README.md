@@ -23,8 +23,8 @@ Download the pinned release into an empty directory and verify its checksum
 before sourcing it. Alternatively, use the copy in this checkout.
 
 ```sh
-curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.1/sh-helpers" &&
-curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.1/sh-helpers.sha256" &&
+curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.2/sh-helpers" &&
+curl -fsSLO "https://github.com/forbish/sh-helpers/releases/download/v1.0.2/sh-helpers.sha256" &&
 sha256sum -c sh-helpers.sha256
 ```
 
