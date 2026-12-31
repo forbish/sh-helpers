@@ -1,5 +1,7 @@
 # Triage labels
 
+Use one state at a time. Replace it when the next action changes. Keep topic labels separate. A state grants no permissions.
+
 | Role            | GitHub label      | When to use it                                                    |
 | --------------- | ----------------- | ----------------------------------------------------------------- |
 | needs-triage    | `needs-triage`    | A maintainer needs to assess the request.                         |
