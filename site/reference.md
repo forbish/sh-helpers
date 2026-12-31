@@ -66,7 +66,7 @@ Use [argument parsing](arguments.md) for the `arg_*` declarations and `parse_arg
 | `is_in ITEM LIST`       | Checks if item exists in space-separated list    |
 | `first_in LIST1 LIST2`  | Finds first item from LIST1 that exists in LIST2 |
 | `default [ARG...]`      | Returns first non-empty argument                 |
-| `list_count LIST`       | Counts elements in space-separated list          |
+| `list_count LIST`       | Counts items split by spaces, tabs or newlines   |
 | `join DELIM [ARG...]`   | Joins arguments with delimiter                   |
 | `append_csv VAR VAL`    | Appends value with comma separator               |
 | `append_psv VAR VAL`    | Appends value with pipe separator                |

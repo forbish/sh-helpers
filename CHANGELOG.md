@@ -5,6 +5,13 @@ All notable changes to sh-helpers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-31
+
+### Fixed
+
+- `list_count` now counts items separated by tabs and newlines as well as spaces.
+  Repeated separators do not create empty items, and wildcard characters stay literal.
+
 ## [1.0.1] - 2026-12-18
 
 ### Fixed
@@ -46,4 +53,5 @@ Check settings such as `INSECURE=1` that previously evaluated as false.
 - CI/CD automation (tests, auto-release, dependabot)
 - Comprehensive documentation
 
+[1.0.2]: https://github.com/forbish/sh-helpers/releases/tag/v1.0.2
 [1.0.0]: https://github.com/forbish/sh-helpers/releases/tag/v1.0.0

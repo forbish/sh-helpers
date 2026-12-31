@@ -24,7 +24,7 @@ if ! _sh_helpers_is_sourced; then
     # Set -e only when executed directly (not sourced)
     set -e
     tool_name="forbish/sh-helpers"
-    tool_version="1.0.1"
+    tool_version="1.0.2"
 fi
 
 # Reserve _shh_ for scratch variables even in subshells. They inherit
