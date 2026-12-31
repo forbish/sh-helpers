@@ -61,6 +61,16 @@ literal_values() {
     [ "$dest:$choice" = "${sample}:a,b" ]
 }
 
+list_separators() {
+    IFS=:
+    records=$(printf 'alice\nbob')
+    mixed=$(printf ' *\t\n  ? ')
+    empty=$(printf '\t\n ')
+    [ "$(list_count "$records")" = 2 ] &&
+        [ "$(list_count "$mixed")" = 2 ] &&
+        [ "$(list_count "$empty")" = 0 ]
+}
+
 literal_splitting() {
     items=''
     split_string '*' 'a*b' items
@@ -179,6 +189,7 @@ check_case 'caller state and declared outputs' 0 caller_state
 check_case 'positional forwarding' 0 strict_args
 check_case 'precedence, repeated values and stable rules' 0 resolution
 check_case 'literal defaults and enum punctuation' 0 literal_values
+check_case 'list separators are independent of caller IFS' 0 list_separators
 check_case 'literal delimiters and wildcard lists' 0 literal_splitting
 check_case 'preserve trailing newline' 0 assignment
 check_case 'route source field' 0 route_source

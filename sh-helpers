@@ -232,17 +232,19 @@ default() (
     return 1
 )
 
-# Count elements in space-separated list
+# Count items separated by spaces, tabs or newlines
 list_count() (
     _shh_list=$1
+    # Match the default shell separators without expanding pathname patterns.
+    _shh_list_sep=$(printf '\t\n ')
     _shh_count=0
     while [ -n "$_shh_list" ]; do
         case "$_shh_list" in
-            ' '*) _shh_list=${_shh_list# } ;;
+            ["$_shh_list_sep"]*) _shh_list=${_shh_list#["$_shh_list_sep"]} ;;
             *)
                 _shh_count=$((_shh_count + 1))
                 case "$_shh_list" in
-                    *' '*) _shh_list=${_shh_list#* } ;;
+                    *["$_shh_list_sep"]*) _shh_list=${_shh_list#*["$_shh_list_sep"]} ;;
                     *) break ;;
                 esac
                 ;;
@@ -374,7 +376,7 @@ List Operations:
     is_in                       Checks if item exists in space-separated list
     first_in                    Finds first item from list A that exists in list B
     default                     Returns first non-empty value from arguments
-    list_count                  Counts elements in space-separated list
+    list_count                  Counts items separated by spaces, tabs or newlines
 
 Variable Management:
     setvar                      Safely assigns value to variable by name
